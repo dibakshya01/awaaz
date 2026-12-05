@@ -101,7 +101,7 @@ When done, reply with one warm sentence in the citizen's language (${t.language}
   return out;
 }
 
-const LANG_NAME: Record<string, string> = { en: "English", hi: "Hindi (Devanagari)", bn: "Bengali (Bengali script)", other: "English" };
+const LANG_NAME: Record<string, string> = { en: "English", hi: "Hindi (Devanagari)", bn: "Bengali (Bengali script)", ta: "Tamil (Tamil script)", mr: "Marathi (Devanagari)", other: "English" };
 
 /** Reply agent: writes the status callback in the citizen's own language. */
 export async function draftCallback(t: Ticket, note: string, requestId: string): Promise<string> {

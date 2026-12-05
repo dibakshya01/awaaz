@@ -57,7 +57,7 @@ export async function runTool(role: Role, name: string, a: Record<string, unknow
       return { ticket_id: r.ticket.id, status: r.ticket.status, department: r.ticket.department, due_by: r.ticket.slaDueAt.slice(0, 10), priority_score: r.priorityScore, similar_open_reports: r.frequency - 1 };
     }
     case "my_reports":
-      return rank(await listTickets()).filter((t) => t.citizenHash === me).slice(0, 8).map((t) => ({ ticket_id: t.id, issue: t.summary, status: t.status, department: t.department, latest_update: t.updates.at(-1)?.message }));
+      return rank(await listTickets()).filter((t) => t.citizenHash === me).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 8).map((t) => ({ ticket_id: t.id, issue: t.summary, status: t.status, department: t.department, latest_update: t.updates.at(-1)?.message }));
     case "ward_priorities":
     case "priorities":
       return topClusters(await listTickets(), a.ward ? str("ward") : undefined, me, 6).map((t) => ({ ticket_id: t.id, issue: t.summary, ward: t.ward, severity: t.severity, reports: t.frequency, score: t.priorityScore, status: t.status, department: t.department, emergency: t.emergency }));

@@ -35,21 +35,23 @@ export async function redact(texts: string[]): Promise<{ texts: string[]; count:
   }
 }
 
+// Campaign wording is public, so it also has to pass the content filters.
 export type ScreenResult = { status: "clean" | "blocked" | "unavailable" | "skipped"; ms: number | null };
 
 /** Model Armor screen for prompt injection and jailbreak attempts on inbound text. */
-export async function screen(text: string): Promise<ScreenResult> {
+export async function screen(text: string, publicContent = false): Promise<ScreenResult> {
   if (!text.trim()) return { status: "skipped", ms: null };
   if (!config.armorTemplate) return { status: "unavailable", ms: null };
   const started = Date.now();
   try {
-    const res = await gcpPost<{ sanitizationResult?: { filterResults?: Record<string, { piAndJailbreakFilterResult?: { matchState?: string } }> } }>(
+    const res = await gcpPost<{ sanitizationResult?: { filterMatchState?: string; filterResults?: Record<string, { piAndJailbreakFilterResult?: { matchState?: string } }> } }>(
       `https://modelarmor.${config.armorLocation}.rep.googleapis.com/v1/projects/${config.project}/locations/${config.armorLocation}/templates/${config.armorTemplate}:sanitizeUserPrompt`,
       { userPromptData: { text } },
       config.project,
     );
     const pi = res.sanitizationResult?.filterResults?.pi_and_jailbreak?.piAndJailbreakFilterResult?.matchState;
-    return { status: pi === "MATCH_FOUND" ? "blocked" : "clean", ms: Date.now() - started };
+    const any = publicContent && res.sanitizationResult?.filterMatchState === "MATCH_FOUND";
+    return { status: pi === "MATCH_FOUND" || any ? "blocked" : "clean", ms: Date.now() - started };
   } catch (e) {
     console.error("model_armor_failed", (e as Error).message);
     return { status: "unavailable", ms: Date.now() - started };

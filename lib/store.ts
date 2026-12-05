@@ -10,10 +10,17 @@ const storage = () => (_storage ??= new Storage({ projectId: config.project || u
 
 export const newId = (prefix: string) => `${prefix}-${crypto.randomUUID().replace(/-/g, "").slice(0, 10).toUpperCase()}`;
 
-export async function listTickets(limit = 500): Promise<Ticket[]> {
-  const snap = await db().collection("tickets").orderBy("createdAt", "desc").limit(limit).get();
-  return snap.docs.map((d) => d.data() as Ticket);
+let ticketCache: { at: number; rows: Promise<Ticket[]> } | undefined;
+/** Newest tickets, cached briefly because dashboards poll. Writes on this instance clear the cache. */
+export function listTickets(limit = 3000): Promise<Ticket[]> {
+  if (!ticketCache || Date.now() - ticketCache.at > 4000) {
+    const rows = db().collection("tickets").orderBy("createdAt", "desc").limit(limit).get().then((s) => s.docs.map((d) => d.data() as Ticket));
+    rows.catch(() => (ticketCache = undefined));
+    ticketCache = { at: Date.now(), rows };
+  }
+  return ticketCache.rows;
 }
+export const ticketsChanged = () => { ticketCache = undefined; };
 export async function getTicket(id: string): Promise<Ticket | null> {
   const d = await db().collection("tickets").doc(id).get();
   return d.exists ? (d.data() as Ticket) : null;
@@ -26,7 +33,7 @@ export async function clusterTickets(key: string): Promise<Ticket[]> {
 /** Read-modify-write inside a transaction so concurrent officer and citizen actions cannot clobber state. */
 export async function mutateTicket(id: string, fn: (t: Ticket) => Ticket): Promise<Ticket> {
   const ref = db().collection("tickets").doc(id);
-  return db().runTransaction(async (tx) => {
+  const out = await db().runTransaction(async (tx) => {
     const d = await tx.get(ref);
     if (!d.exists) throw new HttpError(404, "Ticket not found");
     const next = fn(d.data() as Ticket);
@@ -35,13 +42,15 @@ export async function mutateTicket(id: string, fn: (t: Ticket) => Ticket): Promi
     tx.set(db().collection("grievances").doc(next.grievanceId), { status: next.status, updatedAt: next.updatedAt }, { merge: true });
     return next;
   });
+  ticketsChanged();
+  return out;
 }
 
 export async function saveMetric(m: Metric) {
   console.log(JSON.stringify({ severity: "INFO", message: "model_call", ...m }));
   try { await db().collection("metrics").add(m); } catch (e) { console.error("metric_write_failed", (e as Error).message); }
 }
-export async function listMetrics(limit = 1000): Promise<Metric[]> {
+export async function listMetrics(limit = 2500): Promise<Metric[]> {
   const snap = await db().collection("metrics").orderBy("createdAt", "desc").limit(limit).get();
   return snap.docs.map((d) => d.data() as Metric);
 }

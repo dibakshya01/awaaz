@@ -1,5 +1,5 @@
 export type TicketState = "New" | "Routed" | "InProgress" | "Resolved" | "Closed";
-export type Lang = "en" | "hi" | "bn" | "other";
+export type Lang = "en" | "hi" | "bn" | "ta" | "mr" | "other";
 
 export interface Classification {
   isCivicIssue: boolean;

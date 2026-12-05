@@ -22,7 +22,7 @@ export default function Queue({ d, reload }: { d: any; reload: () => void }) {
       </div>
       <div className="row"><select value={ward} onChange={(e) => setWard(e.target.value)}><option value="">All wards</option>{WARDS.map((w) => <option key={w}>{w}</option>)}</select>
         <select value={state} onChange={(e) => setState(e.target.value)}><option value="open">Open</option><option value="all">All</option><option value="Resolved">Resolved</option><option value="Closed">Closed</option></select><span className="muted small">{rows.length} tickets</span></div>
-      <div className="queue">{rows.map((x: any) => <button key={x.id} className={`card issue ${t?.id === x.id ? "sel" : ""}`} onClick={() => setSel(x.id)}>
+      <div className="queue">{rows.slice(0, 80).map((x: any) => <button key={x.id} className={`card issue ${t?.id === x.id ? "sel" : ""}`} onClick={() => setSel(x.id)}>
         <span className={`score s${x.severity}`}>{x.priorityScore || "–"}</span>
         <span className="grow"><b>{label(x.subCategory)} · {x.ward}</b><span className="clip">{x.summary}</span><span className="muted small">{x.id} · {x.department} · {ago(x.createdAt)}{(x.seed || x.synthetic) && " · sample data"}</span></span>
         <span className={`state ${x.status}`}>{x.emergency && "⚠ "}{STATE_LABEL[x.status as keyof typeof STATE_LABEL]}</span>

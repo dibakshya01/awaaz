@@ -4,7 +4,7 @@ import { recordCall } from "./gemini";
 import { sendCallback, saveContact } from "./notify";
 import { clusterFrequency, clusterKey, priorityScore } from "./priority";
 import { redact, screen } from "./safety";
-import { clusterTickets, db, HttpError, mutateTicket, newId, putMedia } from "./store";
+import { clusterTickets, db, HttpError, mutateTicket, newId, putMedia, ticketsChanged } from "./store";
 import { DEFAULT_DEPARTMENT, WARDS } from "./taxonomy";
 import { understand } from "./understand";
 import type { AgentStep, Ticket } from "./types";
@@ -83,6 +83,7 @@ export async function intake(input: IntakeInput, emit: (e: IntakeEvent) => void 
   });
   batch.set(db().collection("tickets").doc(ticketId), ticket);
   await batch.commit();
+  ticketsChanged();
   if (input.email) await saveContact(ticketId, input.email);
   await metric(ticketId);
 

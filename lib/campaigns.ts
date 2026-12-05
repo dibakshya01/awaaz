@@ -35,7 +35,7 @@ export async function createCampaign(input: { title: string; goal: string; ward:
   const title = input.title.trim().slice(0, 90), goal = input.goal.trim().slice(0, 500);
   if (!title || !goal) throw new HttpError(400, "Give the campaign a title and say what you want to learn");
   if (input.ward !== "All wards" && !WARDS.includes(input.ward)) throw new HttpError(400, "Choose a ward");
-  if ((await screen(`${title}\n${goal}`)).status === "blocked") throw new HttpError(422, "That text looks like an instruction to the system");
+  if ((await screen(`${title}\n${goal}`, true)).status === "blocked") throw new HttpError(422, "That wording did not pass content screening");
   const id = newId("VC");
   const q = await jsonCall<Campaign["questions"]>({
     requestId: id, step: "campaign_synthesis",
