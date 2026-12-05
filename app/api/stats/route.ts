@@ -10,11 +10,11 @@ export async function GET() {
     if (!cache || Date.now() - cache.at > 60_000) {
       const [tickets, metrics] = await Promise.all([listTickets(), listMetrics()]);
       const live = metrics.filter((m) => m.ok && !m.synthetic);
-      const reports = live.filter((m) => m.step === "understand");
+      const reports = live.filter((m) => m.step === "understand" && m.audioTokens > 0);
       cache = { at: Date.now(), body: {
         voices: tickets.length, sample: tickets.filter((t) => t.synthetic || t.seed).length,
         liveReplyMs: percentile(live.filter((m) => m.step === "live_turn").map((m) => m.llmLatencyMs), 50),
-        understandMs: percentile(live.filter((m) => m.step === "understand").map((m) => m.classifiedMs || m.llmLatencyMs), 50),
+        understandMs: percentile(reports.map((m) => m.classifiedMs || m.llmLatencyMs), 50),
         costPerReportUsd: reports.length ? reports.reduce((a, m) => a + m.costUsd, 0) / reports.length : null,
       } };
     }

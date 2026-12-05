@@ -11,7 +11,8 @@ export const STEPS: MetricStep[] = ["understand", "route_agent", "reply_agent", 
 
 export function summarise(metrics: Metric[]) {
   const steps = STEPS.map((step) => {
-    const m = metrics.filter((x) => x.step === step && x.ok);
+    // The understanding headline is about voice: typed reports are counted in totals but not in this row.
+    const m = metrics.filter((x) => x.step === step && x.ok && (step !== "understand" || x.audioTokens > 0));
     const nums = (f: (x: Metric) => number | null | undefined) => m.map(f).filter((v): v is number => typeof v === "number");
     return {
       step, calls: m.length,

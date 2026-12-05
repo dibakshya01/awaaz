@@ -36,6 +36,7 @@ Browser (Next.js)
 Firestore: tickets, grievances, campaigns, metrics, notifications · private Cloud Storage: media
 ```
 
+- **Tail latency:** if the Mumbai endpoint has not started answering a report within 3.5 s, a backup request goes to the global endpoint and the faster one wins.
 - **One audio hop.** There is no separate speech-to-text service; Gemini hears the audio directly, so STT latency is part of the model latency.
 - **One service** serves the UI, the API and the voice WebSocket. Clients never touch Firestore.
 - **Priority:** `clusterKey = (type, subCategory, ward)`, `score = severity × ln(1 + open reports in 30 days + supporters)`. The citizen's severity is authoritative.

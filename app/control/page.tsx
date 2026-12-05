@@ -30,7 +30,7 @@ export default function Control() {
         <div className="card"><b>{ms(u?.classifiedP50)}</b><span>classified p50 · e2e p95 {ms(u?.e2eP95)}</span></div>
         <div className="card"><b>{ms(live?.ttftP50)}</b><span>live voice reply p50</span></div>
         <div className="card"><b>{usd(d.metrics.totalCostUsd)}</b><span>{d.metrics.totalCalls} model calls</span></div>
-        <div className="card"><b>{u ? usd(u.avgCostUsd) : "–"}</b><span>to understand one report</span></div>
+        <div className="card"><b>{u ? usd(u.avgCostUsd) : "–"}</b><span>to understand one spoken report</span></div>
       </div>
       {d.alerts.length > 0 && <div className="alerts">{d.alerts.map((a: any) => <span key={a.ticketId} className={a.emergency ? "bad" : ""}>{a.emergency ? "⚠ Emergency" : "▲ Emerging"} · {a.subCategory.replace(/_/g, " ")} · {a.ward} · {a.open} open, {a.fresh} today</span>)}</div>}
       <div className="tabs">{["Queue", "Metrics", "Voice campaigns", "Voice command"].map((x) => <button key={x} className={tab === x ? "on" : ""} onClick={() => setTab(x)}>{x}</button>)}</div>

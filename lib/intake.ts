@@ -54,7 +54,7 @@ export async function intake(input: IntakeInput, emit: (e: IntakeEvent) => void 
   const armorMs = (noteScreen.ms ?? 0) + (spokenScreen.ms ?? 0) || null;
   const understoodMs = Date.now() - started;
   const ward = input.ward || (WARDS.includes(c.wardMentioned) ? c.wardMentioned : "");
-  const metric = (ticketId?: string) => recordCall({ requestId, ticketId, step: "understand", usage: u.usage, llmMs: u.llmMs, e2eMs: understoodMs, ttftMs: u.ttftMs, classifiedMs: u.classifiedMs, armorMs, dlpMs: red.ms, synthetic: input.synthetic });
+  const metric = (ticketId?: string) => recordCall({ requestId, ticketId, step: "understand", location: u.location, usage: u.usage, llmMs: u.llmMs, e2eMs: understoodMs, ttftMs: u.ttftMs, classifiedMs: u.classifiedMs, armorMs, dlpMs: red.ms, synthetic: input.synthetic });
 
   if (blocked) { await metric(); throw new HttpError(422, "The recording contains instructions aimed at the system, so no ticket was created."); }
   if (!c.isCivicIssue) { await metric(); throw new HttpError(422, "We could not hear a civic issue in that. Please describe the problem again."); }

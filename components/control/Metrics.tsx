@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ago, ms, usd } from "@/lib/client";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-const NAME: Record<string, string> = { understand: "Voice understanding", route_agent: "Routing agent", reply_agent: "Reply agent", live_turn: "Live voice turn", tts: "Spoken output", verify_fix: "Photo verification", campaign_reply: "Campaign answer", campaign_synthesis: "Campaign synthesis" };
+const NAME: Record<string, string> = { understand: "Voice report understanding", route_agent: "Routing agent", reply_agent: "Reply agent", live_turn: "Live voice turn", tts: "Spoken output", verify_fix: "Photo verification", campaign_reply: "Campaign answer", campaign_synthesis: "Campaign synthesis" };
 export default function Metrics({ d }: { d: any }) {
   const [sel, setSel] = useState<number | null>(null);
   const m = sel === null ? null : d.recent[sel];
