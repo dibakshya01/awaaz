@@ -1,4 +1,5 @@
 /** What leaves the server. Citizen hashes, media paths and contacts never do. */
+import { objectionDeadline } from "./lifecycle";
 import { rank } from "./priority";
 import type { Ticket } from "./types";
 
@@ -16,7 +17,7 @@ export function publicView(t: Ranked, me?: string) {
   };
 }
 export function ownerView(t: Ranked, me: string) {
-  return { ...publicView(t, me), citizenSummary: t.citizenSummary, transcript: t.transcript, language: t.language, lifecycle: t.lifecycle.map((l) => ({ state: l.state, at: l.at })), updates: t.updates, verification: t.verification?.verdict };
+  return { ...publicView(t, me), citizenSummary: t.citizenSummary, transcript: t.transcript, language: t.language, lifecycle: t.lifecycle.map((l) => ({ state: l.state, at: l.at })), objectUntil: t.status === "Resolved" ? objectionDeadline(t) : undefined, updates: t.updates, verification: t.verification?.verdict };
 }
 
 /** Top clusters by priority for Ward Pulse and the voice agents. */

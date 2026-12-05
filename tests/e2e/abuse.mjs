@@ -50,7 +50,8 @@ const demo = await expect("demo citizen session", 200, "/api/auth", j({ action: 
 const citizen = { cookie: (demo.headers.get("set-cookie") || "").split(";")[0], ...me };
 if (!/HttpOnly/.test(demo.headers.get("set-cookie") || "")) { fail++; console.log("FAIL  cookie not HttpOnly"); }
 await expect("citizen cannot open officer data", 401, "/api/dashboard/leadership", { headers: citizen });
-await expect("confirm someone else's ticket", [403, 404], "/api/ticket/AW-0000000000/confirm", j({ fixed: true }, me));
+await expect("object to someone else's ticket", [403, 404], "/api/ticket/AW-0000000000/object", j({ reason: "x" }, me));
+await expect("the old citizen-close route is gone", 404, "/api/ticket/AW-0000000000/confirm", j({ fixed: true }, me));
 const pulse = await expect("public pulse", 200, "/api/dashboard/citizen");
 for (const leak of ["citizenHash", "transcript", "email", "media"]) if (pulse.body.includes(`"${leak}"`)) { fail++; console.log("FAIL  public pulse leaks " + leak); }
 const camps = await expect("public campaigns", 200, "/api/campaigns");

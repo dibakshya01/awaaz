@@ -13,7 +13,7 @@ A software-as-a-service front door for municipal bodies, free for citizens, that
 - **Landing page** with a live illustration, measured headline numbers, plans, brochure, light and dark themes.
 - **Log in as a citizen or a municipal organisation** (email and password, or Google for listed test users). Reporting never needs a login.
 - **Is Awaaz in your area?** An animated dotted world map. New areas get a free-demo request form (officials) or an automatically created petition with sample contacts (citizens).
-- **The loop:** voice or photo report → Gemini understanding → agent routing → officer action → photo check → spoken update → the citizen confirms or reopens.
+- **The loop:** voice or photo report → Gemini understanding → agent routing → officer action → photo check → the official marks it closed → spoken update → the citizen has 48 hours to object → otherwise it closes automatically.
 
 ## Voice in every direction
 
@@ -40,7 +40,7 @@ Firestore: tickets, grievances, campaigns, metrics, notifications · private Clo
 - **One audio hop.** There is no separate speech-to-text service; Gemini hears the audio directly, so STT latency is part of the model latency.
 - **One service** serves the UI, the API and the voice WebSocket. Clients never touch Firestore.
 - **Priority:** `clusterKey = (type, subCategory, ward)`, `score = severity × ln(1 + open reports in 30 days + supporters)`. The citizen's severity is authoritative.
-- **Closed loop:** New → Routed → In progress → Resolved → Closed. When the officer attaches a repair photo, Gemini compares it with the original. Only the citizen can close or reopen.
+- **Closed loop:** New → Routed → In progress → Closed by official (`Resolved`) → Closed. When the official attaches a repair photo, Gemini compares it with the original. The resident cannot close a ticket and does not need to: they have 48 hours to object, which reopens it; with no objection it closes automatically.
 - **Priority counts people:** one person filing twice, or filing and supporting, counts once.
 - **Agents (ADK):** the routing agent calls `lookup_similar_reports`, `assign_department`, `set_sla`, `request_support`, `escalate_emergency`; every call is stored on the ticket. A rule-based floor keeps tickets owned if the agent fails.
 - **Metrics:** generation and live-voice calls record latency, time to classification, tokens by modality, cost at list price, model and region (embedding calls are not metered). p50/p95 and per-call detail are on the Control Room, with synthetic replay traffic reported separately.
@@ -59,7 +59,7 @@ Small samples on a prototype. Cold or throttled calls have taken 5 to 15 s, whic
 
 ## Governance
 
-Sensitive Data Protection redacts text before it is stored (fails closed). Model Armor screens typed text and transcripts for prompt injection, and public wording (petitions, campaigns) for harmful content. Sessions are signed HttpOnly cookies checked on the server; passwords are salted scrypt hashes. Voice-agent tools run server-side under the caller's role, and state changes need a human tap. Uploads are typed by their bytes; photos are served with a sandboxing policy; raw audio is never served. Public endpoints are rate limited and model use has daily budgets. Email callbacks go only to approved inboxes in the pilot. Demo officers cannot close tickets or close other people's campaigns, and their sessions last two hours.
+Sensitive Data Protection redacts text before it is stored (fails closed). Model Armor screens typed text and transcripts for prompt injection, and public wording (petitions, campaigns) for harmful content. Sessions are signed HttpOnly cookies checked on the server; passwords are salted scrypt hashes. Voice-agent tools run server-side under the caller's role, and state changes need a human tap. Uploads are typed by their bytes; photos are served with a sandboxing policy; raw audio is never served. Public endpoints are rate limited and model use has daily budgets. Email callbacks go only to approved inboxes in the pilot. Demo officers cannot close other people's campaigns, and their sessions last two hours.
 
 ## Honest limits
 

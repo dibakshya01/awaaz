@@ -3,7 +3,7 @@ import { checkPasscode } from "@/lib/auth";
 import { hashPassword, issueSession, readSession, verifyPassword } from "@/lib/session";
 import { centre, cluster } from "@/lib/campaigns";
 import { imageType } from "@/lib/form";
-import { canTransition, OFFICER_STATES, TRANSITIONS } from "@/lib/lifecycle";
+import { canTransition, OFFICER_STATES, settle, TRANSITIONS } from "@/lib/lifecycle";
 import { costUsd } from "@/lib/pricing";
 import { hydrate } from "@/lib/store";
 import { officerView } from "@/lib/views";
@@ -41,6 +41,13 @@ describe("officer view", () => {
     const stored = { id: "AW-1", clusterKey: "x", status: "Routed" as const, severity: 3, createdAt: "2026-12-05T00:00:00Z" };
     expect(officerView({ ...hydrate(stored), frequency: 1, priorityScore: 2 }).hasStoredPhoto).toBe(false);
   });
+});
+
+describe("closing a ticket", () => {
+  const base = { status: "Resolved" as const, lifecycle: [], emergency: true, resolvedAt: "2026-12-01T00:00:00Z", updatedAt: "2026-12-01T00:00:00Z" };
+  const settled = (at: string) => settle(base as never, Date.parse(at)) as { status: string; lifecycle: { by: string }[] };
+  it("stays open to objection for 48 hours after the official closes it", () => expect(settled("2026-12-02T23:00:00Z").status).toBe("Resolved"));
+  it("becomes final on its own once the window lapses", () => { const t = settled("2026-12-03T00:00:00Z"); expect(t.status).toBe("Closed"); expect(t.lifecycle.at(-1)?.by).toBe("auto"); });
 });
 
 describe("ticket state machine", () => {

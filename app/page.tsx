@@ -8,7 +8,7 @@ import { useLang } from "@/components/Shell";
 import { ms } from "@/lib/client";
 import { t } from "@/lib/i18n";
 
-const LOOP = [["Speak", "In your own language, with a photo."], ["Understand", "Gemini hears words, urgency and emotion."], ["Route", "An agent picks the department and deadline."], ["Fix", "Officers work the highest priority first."], ["Prove", "Gemini checks the after-photo."], ["Tell", "The citizen hears the outcome and confirms."]];
+const LOOP = [["Speak", "In your own language, with a photo."], ["Understand", "Gemini hears words, urgency and emotion."], ["Route", "An agent picks the department and deadline."], ["Fix", "Officers work the highest priority first."], ["Prove", "Gemini checks the after-photo."], ["Tell", "The citizen hears the outcome and has 48 hours to object."]];
 const CHANNELS = [
   ["Citizen → Government", "Speak a complaint with a photo. It becomes a routed ticket.", "/report", "Report by voice"],
   ["Government → Citizen", "A live voice agent for tickets, certificates and appointments.", "/talk", "Talk to Awaaz"],

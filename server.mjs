@@ -11,7 +11,7 @@ const port = Number(process.env.PORT || 3000);
 process.env.INTERNAL_SECRET ||= randomBytes(32).toString("hex");
 const MAX_SESSION_MS = 5 * 60_000, IDLE_MS = 90_000, MAX_SESSIONS = 12, MAX_PER_IP = 2, UPGRADES_PER_MIN = 10;
 // These change records, so a person has to tap Confirm; a model alone cannot be talked into them.
-const NEEDS_CONFIRM = new Set(["move_ticket", "start_campaign", "confirm_fix"]);
+const NEEDS_CONFIRM = new Set(["move_ticket", "start_campaign", "object_to_closure"]);
 const recent = new Map();
 
 const app = next({ dev, hostname: "0.0.0.0", port });
@@ -154,3 +154,5 @@ async function bridge(ws, req, url) {
 }
 
 server.listen(port, "0.0.0.0", () => console.log(`Awaaz listening on ${port}`));
+// Reading the tickets writes down any objection window that has lapsed, so closures happen without visitors.
+setInterval(() => fetch(`http://127.0.0.1:${port}/api/stats`).catch(() => {}), 60 * 60_000).unref();

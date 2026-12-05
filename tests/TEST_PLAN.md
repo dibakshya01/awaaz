@@ -32,7 +32,7 @@ The browser and abuse suites call real Google Cloud services and create records 
 | B2 | Officer moves Routed → In progress → Resolved | citizen update written in their language |
 | B3 | Resolve with the unchanged before-photo | blocked as not fixed; override is recorded |
 | B4 | Resolve with a repaired photo | accepted |
-| B5 | Citizen confirms or reopens | Closed or back to In progress; only the reporter may |
+| B5 | Official marks closed; citizen objects within 48 h, or does not | objection reopens (only the reporter may); otherwise it closes automatically; no one can close it early |
 | B6 | Spoken callback | audio plays; other citizens get 403; plays on iPhone (**human**) |
 | B7 | Email callback | delivered when an email key is configured |
 | B8 | New low-priority ticket | findable in the Control Room by search |

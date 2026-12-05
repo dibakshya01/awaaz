@@ -20,7 +20,7 @@ export async function sendCallback(t: Ticket, message: string): Promise<CitizenU
       // The address is unverified, so in the pilot only approved inboxes are mailed, a few times per ticket.
       if (!config.emailOpen && !config.emailAllow.includes(email.toLowerCase())) { update.channel = "onscreen"; update.delivery = "shown"; throw SKIP; }
       if (t.updates.filter((u) => u.channel === "email").length >= 6) { update.channel = "onscreen"; update.delivery = "shown"; throw SKIP; }
-      const link = config.publicUrl ? `<p><a href="${config.publicUrl}/pulse">Hear this update and confirm the fix</a></p>` : "";
+      const link = config.publicUrl ? `<p><a href="${config.publicUrl}/pulse">Hear this update, or object if it is not fixed</a></p>` : "";
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { authorization: `Bearer ${config.resendKey}`, "content-type": "application/json" },

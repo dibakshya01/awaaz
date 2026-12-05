@@ -26,7 +26,7 @@ export default function Control() {
     {!d ? <p className="muted">Loading…</p> : <>
       <div className="stats six">
         <div className="card"><b>{d.totals.open}</b><span>open · {d.totals.overdue} overdue</span></div>
-        <div className="card"><b>{d.totals.closed}</b><span>closed by citizen · {d.totals.resolved} awaiting</span></div>
+        <div className="card"><b>{d.totals.closed}</b><span>closed for good · {d.totals.resolved} in 48 h window</span></div>
         <div className="card"><b>{ms(u?.classifiedP50)}</b><span>classified p50 · e2e p95 {ms(u?.e2eP95)}</span></div>
         <div className="card"><b>{ms(live?.ttftP50)}</b><span>live voice reply p50</span></div>
         <div className="card"><b>{usd(d.metrics.totalCostUsd)}</b><span>{d.metrics.totalCalls} model calls</span></div>

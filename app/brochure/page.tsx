@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 const SCENARIOS = [
-  ["A pothole outside a bus stop", "A resident speaks for fifteen seconds and adds a photo. The report is classified, the phone number redacted, Roads assigned with a deadline. When the officer attaches a repair photo, it is checked against the original, and only the resident can close the ticket."],
+  ["A pothole outside a bus stop", "A resident speaks for fifteen seconds and adds a photo. The report is classified, the phone number redacted, Roads assigned with a deadline. When the officer attaches a repair photo, it is checked against the original, and the resident has 48 hours to object before the closure becomes final."],
   ["Eighty-eight voices, one hotspot", "In a replay of 500 synthetic voice notes in five languages, repeated reports of the same issue in one ward rose to the top of the priority list without anyone reading them one by one."],
   ["Asking before deciding", "A municipality asks whether a weekend market should move. Spoken replies are grouped into access, livelihood, waste, parking and safety, with a spoken briefing for the commissioner."],
 ];

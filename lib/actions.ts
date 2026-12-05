@@ -1,7 +1,7 @@
 /** Ticket actions shared by the web APIs and the voice agents. */
 import { draftCallback } from "./agents";
 import { sendCallback } from "./notify";
-import { canTransition, STATE_LABEL } from "./lifecycle";
+import { canTransition, OBJECTION_HOURS, objectionLine, STATE_LABEL } from "./lifecycle";
 import { redact } from "./safety";
 import { getMedia, getTicket, HttpError, mutateTicket, newId, putMedia } from "./store";
 import { verifyFix } from "./verify";
@@ -13,7 +13,7 @@ export async function officerTransition(id: string, to: TicketState, opts: { not
   const current = await getTicket(id);
   if (!current) throw new HttpError(404, "Ticket not found");
   if (!canTransition(current.status, to)) throw new HttpError(409, `Cannot move from ${STATE_LABEL[current.status]} to ${STATE_LABEL[to]}`);
-  if (to === "Closed") throw new HttpError(403, "Only the person who reported it can close a ticket");
+  if (to === "Closed") throw new HttpError(403, "Mark it closed; it becomes final after the resident's objection window");
   const requestId = newId("REQ");
   const note = opts.note?.trim() ? (await redact([opts.note.slice(0, 400)])).texts[0].replace(/(https?:\/\/|www\.)\S+/gi, "[link removed]") : "";
 
@@ -29,27 +29,34 @@ export async function officerTransition(id: string, to: TicketState, opts: { not
   let ticket = await mutateTicket(id, (t) => {
     if (!canTransition(t.status, to)) throw new HttpError(409, "The ticket changed in the meantime. Refresh and try again.");
     return {
-      ...t, status: to, resolvedAt: to === "Resolved" ? now : t.resolvedAt, verification: to === "Resolved" || to === "InProgress" ? verification : t.verification,
+      ...t, status: to, resolvedAt: to === "Resolved" ? now : t.resolvedAt, objectUntil: to === "Resolved" ? new Date(Date.parse(now) + OBJECTION_HOURS * 3600_000).toISOString() : undefined, verification: to === "Resolved" || to === "InProgress" ? verification : t.verification,
       media: to === "Resolved" || to === "InProgress" ? { audio: t.media.audio, image: t.media.image, after: afterPath } : t.media,
       lifecycle: [...t.lifecycle, { state: to, at: now, by: opts.by || "officer", note: [note, verification ? `Photo check: ${verification.verdict}` : to === "Resolved" ? "Resolved without a photo" : ""].filter(Boolean).join(" · ") || undefined }],
     };
   });
   // Close the loop: tell the citizen.
   let update: CitizenUpdate = { at: new Date().toISOString(), message: `Awaaz update: your report ${id} is now ${STATE_LABEL[to]}.`, channel: "onscreen", delivery: "shown", state: to };
-  try { update = await sendCallback(ticket, await draftCallback(ticket, note, requestId)); }
+  try {
+    const drafted = await draftCallback(ticket, note, requestId);
+    update = await sendCallback(ticket, to === "Resolved" ? `${drafted} ${objectionLine(ticket.language)}` : drafted);
+  }
   catch (e) { console.error("callback_failed", (e as Error).message); }
   try { ticket = await mutateTicket(id, (t) => ({ ...t, updates: [...t.updates, update] })); }
   catch (e) { console.error("callback_store_failed", (e as Error).message); }
   return { ticket, update };
 }
 
-/** The citizen has the last word on whether it was fixed. */
-export async function citizenConfirm(id: string, citizenHash: string, fixed: boolean) {
+/** The resident cannot close a ticket, but can object to a closure within the window, which reopens it. */
+export async function citizenObject(id: string, citizenHash: string, reason = "") {
+  const why = reason.trim() ? (await redact([reason.slice(0, 300)])).texts[0] : "";
   return mutateTicket(id, (t) => {
-    if (t.citizenHash !== citizenHash) throw new HttpError(403, "Only the person who reported this can confirm it");
-    if (t.status !== "Resolved") throw new HttpError(409, "This ticket is not awaiting your confirmation");
-    const state: TicketState = fixed ? "Closed" : "InProgress";
-    return { ...t, status: state, emergency: fixed ? false : t.emergency, lifecycle: [...t.lifecycle, { state, at: new Date().toISOString(), by: "citizen", note: fixed ? "Confirmed fixed" : "Reopened: not fixed" }] };
+    if (t.citizenHash !== citizenHash) throw new HttpError(403, "Only the person who reported this can object");
+    if (t.status === "Closed") throw new HttpError(409, `The ${OBJECTION_HOURS} hour objection window has passed. Please file a new report.`);
+    if (t.status !== "Resolved") throw new HttpError(409, "This ticket has not been closed, so there is nothing to object to");
+    return {
+      ...t, status: "InProgress", objectUntil: undefined, objections: (t.objections || 0) + 1, verification: undefined, media: { audio: t.media.audio, image: t.media.image },
+      lifecycle: [...t.lifecycle, { state: "InProgress", at: new Date().toISOString(), by: "citizen", note: why ? `Objected: ${why}` : "Objected: not fixed" }],
+    };
   });
 }
 

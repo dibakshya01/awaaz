@@ -28,7 +28,9 @@ export default function Pulse() {
         <div className="progress">{FLOW.map((f, i) => <i key={f} className={i <= FLOW.indexOf(m.status) ? "on" : ""} title={f} />)}</div>
         <p className="muted small">{m.department} · {m.ward} · {ago(m.createdAt)}{m.supporterCount ? ` · ${m.supporterCount} neighbour(s) agree` : ""}</p>
         {m.updates.map((u: any, i: number) => <div key={i} className="update"><p>{u.message}</p><div className="row"><button className="chip" onClick={() => playFrom(`/api/ticket/${m.id}/speech?i=${i}`).catch((e) => setErr(e.message))}>▶ {t("listen", lang)}</button><span className="muted small">{u.channel === "email" ? `email ${u.delivery}` : "on screen"} · {ago(u.at)}</span></div></div>)}
-        {m.status === "Resolved" && <div className="confirm"><b>{t("fixedQ", lang)}</b>{m.verification && <span className="muted small">Gemini photo check: {m.verification.replace("_", " ")}</span>}<div className="row"><button className="btn primary" onClick={() => act(`/api/ticket/${m.id}/confirm`, { fixed: true })}>{t("yes", lang)}</button><button className="btn" onClick={() => act(`/api/ticket/${m.id}/confirm`, { fixed: false })}>{t("no", lang)}</button></div></div>}
+        {m.status === "Resolved" && <div className="confirm"><b>{t("closedQ", lang)}</b>{m.verification && <span className="muted small">Gemini photo check: {m.verification.replace("_", " ")}</span>}
+          <span className="muted small">{Math.max(1, Math.ceil((Date.parse(m.objectUntil) - Date.now()) / 3600_000))} {t("hoursLeft", lang)}</span>
+          <form className="row" onSubmit={(e) => { e.preventDefault(); act(`/api/ticket/${m.id}/object`, { reason: new FormData(e.currentTarget).get("reason") }); }}><input name="reason" maxLength={300} placeholder={t("whyNot", lang)} aria-label={t("whyNot", lang)} /><button className="btn">{t("object", lang)}</button></form></div>}
       </div>)}
       <h3>{t("top", lang)}</h3>
       {d.top.map((x: any, i: number) => <div key={x.id} className="card issue"><span className="rankno">{i + 1}</span>

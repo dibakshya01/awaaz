@@ -49,6 +49,8 @@ export interface Ticket {
   createdAt: string;
   updatedAt: string;
   resolvedAt?: string;
+  objectUntil?: string;
+  objections?: number;
   lifecycle: LifecycleEvent[];
   agentTrace: AgentStep[];
   updates: CitizenUpdate[];
