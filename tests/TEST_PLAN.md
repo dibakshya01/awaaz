@@ -80,7 +80,7 @@ The browser and abuse suites call real Google Cloud services and create records 
 | 3 | Browser flows at 1440, 820, 390 px | first run 7 of 12; fixed a hidden-new-ticket bug and test timing; now 18 of 18 |
 | 4 | Independent adversarial security review | 15 findings. Fixed: disguised-HTML photo (stored XSS), email to arbitrary addresses, shared daily quota, demo officer powers and session revocation, Google account takeover path, anonymous id in URLs, limiter reset, voice session hogging, model-only state changes, body size limits, socket errors. Accepted for the prototype: per-instance limits, anonymous identities can be rotated |
 | 5 | Independent adversarial correctness review | 15 findings. Fixed: officer could close tickets, latency figure distorted by noise, stale repair photo after reopen, ticket panel jumping, duplicate tickets after late failures, callback failure hiding a transition, microphone left open, spoken ward ignored, priority double counting, mixed cost definitions, stale audio, demo logout losing reports, overstated claims. Open: Control Room filters cover the top and recent tickets (exact ticket id always works) |
-| 6 | Live deployment | see below |
+| 6 | Live deployment (5 Dec) | 36 of 36 hostile checks (password cases run only locally); 13 of 15 browser flows; live citizen voice call and the officer Confirm step verified. The two misses, and one on a rerun, were the demo-request form answering 429: its limit of 4 requests per 10 minutes per address, confirmed in the logs. The same flow passes on desktop and locally at all sizes |
 
 ### Still needs a human
 
