@@ -17,7 +17,7 @@ export const hydrate = (t: Partial<Ticket>): Ticket =>
 let ticketCache: { at: number; rows: Promise<Ticket[]> } | undefined;
 /** Newest tickets, cached briefly because dashboards poll. Writes on this instance clear the cache. */
 export function listTickets(limit = 3000): Promise<Ticket[]> {
-  if (!ticketCache || Date.now() - ticketCache.at > 4000) {
+  if (!ticketCache || Date.now() - ticketCache.at > 10_000) {
     const rows = db().collection("tickets").orderBy("createdAt", "desc").limit(limit).get().then((s) => s.docs.map((d) => hydrate(d.data() as Ticket)));
     rows.catch(() => (ticketCache = undefined));
     ticketCache = { at: Date.now(), rows };
@@ -30,7 +30,7 @@ export async function getTicket(id: string): Promise<Ticket | null> {
   return d.exists ? hydrate(d.data() as Ticket) : null;
 }
 export async function clusterTickets(key: string): Promise<Ticket[]> {
-  const snap = await db().collection("tickets").where("clusterKey", "==", key).limit(200).get();
+  const snap = await db().collection("tickets").where("clusterKey", "==", key).limit(2000).get();
   return snap.docs.map((d) => hydrate(d.data() as Ticket));
 }
 
@@ -60,12 +60,14 @@ export async function listMetrics(limit = 2500): Promise<Metric[]> {
 }
 
 /** Global daily cap: a public, no-login URL must not be able to drain the credits. */
-export async function takeDailySlot(): Promise<boolean> {
+export type Budget = "report" | "live" | "campaign" | "officer" | "speech";
+const SHARE: Record<Budget, number> = { report: 1, live: 0.75, campaign: 1, officer: 0.5, speech: 1.5 };
+export async function takeDailySlot(budget: Budget = "report"): Promise<boolean> {
   const ref = db().collection("counters").doc(new Date().toISOString().slice(0, 10));
   return db().runTransaction(async (tx) => {
-    const used = ((await tx.get(ref)).data()?.submissions as number) || 0;
-    if (used >= config.dailyCallCap) return false;
-    tx.set(ref, { submissions: FieldValue.increment(1) }, { merge: true });
+    const used = ((await tx.get(ref)).data()?.[budget] as number) || 0;
+    if (used >= config.dailyCallCap * SHARE[budget]) return false;
+    tx.set(ref, { [budget]: FieldValue.increment(1) }, { merge: true });
     return true;
   });
 }

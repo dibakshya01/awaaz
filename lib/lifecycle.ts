@@ -8,5 +8,6 @@ export const TRANSITIONS: Record<TicketState, TicketState[]> = {
   Closed: [],
 };
 export const canTransition = (from: TicketState, to: TicketState) => TRANSITIONS[from]?.includes(to) ?? false;
-export const OFFICER_STATES: TicketState[] = ["Routed", "InProgress", "Resolved", "Closed"];
+/** Closed is deliberately absent: only the citizen's confirmation closes a ticket. */
+export const OFFICER_STATES: TicketState[] = ["Routed", "InProgress", "Resolved"];
 export const STATE_LABEL: Record<TicketState, string> = { New: "New", Routed: "Routed", InProgress: "In progress", Resolved: "Resolved", Closed: "Closed" };

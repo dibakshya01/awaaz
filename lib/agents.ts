@@ -16,7 +16,13 @@ async function run(agent: LlmAgent, text: string) {
   const usage = emptyUsage();
   const started = Date.now();
   let reply = "", turns = 0;
-  for await (const event of runner.runEphemeral({ userId: "system", newMessage: { role: "user", parts: [{ text }] } })) {
+  const deadline = Date.now() + 25_000;
+  const events = runner.runEphemeral({ userId: "system", newMessage: { role: "user", parts: [{ text }] } });
+  for (;;) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const next = await Promise.race([events.next(), new Promise<never>((_, no) => { timer = setTimeout(() => no(new Error("agent timed out")), Math.max(1, deadline - Date.now())); })]).finally(() => clearTimeout(timer));
+    if (next.done) break;
+    const event = next.value;
     if (event.errorCode) throw new Error(`${event.errorCode}: ${event.errorMessage}`);
     if (event.usageMetadata) addUsage(usage, event.usageMetadata);
     const t = event.content?.parts?.map((p) => (p.thought ? "" : p.text || "")).join("") || "";

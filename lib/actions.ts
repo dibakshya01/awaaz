@@ -5,16 +5,17 @@ import { canTransition, STATE_LABEL } from "./lifecycle";
 import { redact } from "./safety";
 import { getMedia, getTicket, HttpError, mutateTicket, newId, putMedia } from "./store";
 import { verifyFix } from "./verify";
-import type { Ticket, TicketState, Verification } from "./types";
+import type { CitizenUpdate, Ticket, TicketState, Verification } from "./types";
 
 type Img = { data: Buffer; mime: string };
 
-export async function officerTransition(id: string, to: TicketState, opts: { note?: string; after?: Img; override?: boolean; by?: string } = {}) {
+export async function officerTransition(id: string, to: TicketState, opts: { note?: string; after?: Img; override?: boolean; by?: string; demo?: boolean } = {}) {
   const current = await getTicket(id);
   if (!current) throw new HttpError(404, "Ticket not found");
   if (!canTransition(current.status, to)) throw new HttpError(409, `Cannot move from ${STATE_LABEL[current.status]} to ${STATE_LABEL[to]}`);
+  if (to === "Closed") throw new HttpError(403, "Only the person who reported it can close a ticket");
   const requestId = newId("REQ");
-  const note = opts.note?.trim() ? (await redact([opts.note.slice(0, 400)])).texts[0] : "";
+  const note = opts.note?.trim() ? (await redact([opts.note.slice(0, 400)])).texts[0].replace(/(https?:\/\/|www\.)\S+/gi, "[link removed]") : "";
 
   let verification: Verification | undefined, afterPath: string | undefined;
   if (to === "Resolved" && opts.after) {
@@ -28,15 +29,17 @@ export async function officerTransition(id: string, to: TicketState, opts: { not
   let ticket = await mutateTicket(id, (t) => {
     if (!canTransition(t.status, to)) throw new HttpError(409, "The ticket changed in the meantime. Refresh and try again.");
     return {
-      ...t, status: to, resolvedAt: to === "Resolved" ? now : t.resolvedAt, verification: verification ?? (to === "Resolved" ? undefined : t.verification),
-      media: afterPath ? { ...t.media, after: afterPath } : t.media,
-      lifecycle: [...t.lifecycle, { state: to, at: now, by: opts.by || "officer", note: note || (verification ? `Photo check: ${verification.verdict}` : undefined) }],
+      ...t, status: to, resolvedAt: to === "Resolved" ? now : t.resolvedAt, verification: to === "Resolved" || to === "InProgress" ? verification : t.verification,
+      media: to === "Resolved" || to === "InProgress" ? { audio: t.media.audio, image: t.media.image, after: afterPath } : t.media,
+      lifecycle: [...t.lifecycle, { state: to, at: now, by: opts.by || "officer", note: [note, verification ? `Photo check: ${verification.verdict}` : to === "Resolved" ? "Resolved without a photo" : ""].filter(Boolean).join(" · ") || undefined }],
     };
   });
   // Close the loop: tell the citizen.
-  const message = await draftCallback(ticket, note, requestId);
-  const update = await sendCallback(ticket, message);
-  ticket = await mutateTicket(id, (t) => ({ ...t, updates: [...t.updates, update] }));
+  let update: CitizenUpdate = { at: new Date().toISOString(), message: `Awaaz update: your report ${id} is now ${STATE_LABEL[to]}.`, channel: "onscreen", delivery: "shown", state: to };
+  try { update = await sendCallback(ticket, await draftCallback(ticket, note, requestId)); }
+  catch (e) { console.error("callback_failed", (e as Error).message); }
+  try { ticket = await mutateTicket(id, (t) => ({ ...t, updates: [...t.updates, update] })); }
+  catch (e) { console.error("callback_store_failed", (e as Error).message); }
   return { ticket, update };
 }
 

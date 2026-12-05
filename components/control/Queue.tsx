@@ -1,14 +1,18 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ago, api, playFrom, shrinkImage } from "@/lib/client";
 import { STATE_LABEL, TRANSITIONS } from "@/lib/lifecycle";
 import { label, WARDS } from "@/lib/taxonomy";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export default function Queue({ d, reload }: { d: any; reload: () => void }) {
-  const [ward, setWard] = useState(""), [state, setState] = useState("open"), [sel, setSel] = useState("");
-  const rows = d.queue.filter((t: any) => (!ward || t.ward === ward) && (state === "all" || (state === "open" ? !["Resolved", "Closed"].includes(t.status) : t.status === state)));
-  const t = d.queue.find((x: any) => x.id === sel) || rows[0];
+  const [ward, setWard] = useState(""), [state, setState] = useState("open"), [sel, setSel] = useState(""), [q, setQ] = useState("");
+  const needle = q.trim().toLowerCase();
+  const rows = d.queue.filter((t: any) => needle ? `${t.id} ${t.summary} ${t.subCategory.replace(/_/g, " ")} ${t.ward}`.toLowerCase().includes(needle) : (!ward || t.ward === ward) && (state === "all" || (state === "open" ? !["Resolved", "Closed"].includes(t.status) : t.status === state)));
+  const wanted = /^aw-[a-f0-9]{10}$/.test(needle) ? needle.toUpperCase() : "";
+  useEffect(() => { if (!sel && rows[0]) setSel(rows[0].id); }, [sel, rows]);
+  useEffect(() => { if (wanted) setSel(wanted); }, [wanted]);
+  const t = d.queue.find((x: any) => x.id === sel) || (sel ? { id: sel, updatedAt: "" } : rows[0]);
   const groups: Record<string, any[]> = {};
   for (const x of d.queue) if (x.frequency > 0 && (!ward || x.ward === ward)) (groups[x.clusterKey] ||= []).push(x);
   const bubbles = Object.values(groups).map((g) => ({ top: g[0], severity: g.reduce((a, x) => a + x.severity, 0) / g.length })).sort((a, b) => b.top.frequency - a.top.frequency);
@@ -22,6 +26,7 @@ export default function Queue({ d, reload }: { d: any; reload: () => void }) {
           <text x="320" y="217">frequency →</text>
         </svg>
       </div>
+      <input className="queue-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by ticket id or words" aria-label="Search tickets" />
       <div className="row"><select value={ward} onChange={(e) => setWard(e.target.value)}><option value="">All wards</option>{WARDS.map((w) => <option key={w}>{w}</option>)}</select>
         <select value={state} onChange={(e) => setState(e.target.value)}><option value="open">Open</option><option value="all">All</option><option value="Resolved">Resolved</option><option value="Closed">Closed</option></select><span className="muted small">{rows.length} tickets</span></div>
       <div className="queue">{rows.slice(0, 80).map((x: any) => <button key={x.id} className={`card issue ${t?.id === x.id ? "sel" : ""}`} onClick={() => setSel(x.id)}>
@@ -30,8 +35,15 @@ export default function Queue({ d, reload }: { d: any; reload: () => void }) {
         <span className={`state ${x.status}`}>{x.emergency && "⚠ "}{STATE_LABEL[x.status as keyof typeof STATE_LABEL]}</span>
       </button>)}</div>
     </div>
-    {t ? <Detail key={t.id} t={t} reload={reload} /> : <p className="muted">Nothing here.</p>}
+    {t ? <Loader key={t.id} id={t.id} version={t.updatedAt} reload={reload} /> : <p className="muted">Nothing here.</p>}
   </div>);
+}
+
+function Loader({ id, version, reload }: { id: string; version: string; reload: () => void }) {
+  const [t, setT] = useState<any>(null), [err, setErr] = useState(""), [n, setN] = useState(0);
+  useEffect(() => { api<any>(`/api/ticket/${id}`).then((r) => setT(r.ticket)).catch((e) => setErr(e.message)); }, [id, version, n]);
+  if (!t) return <aside className="card detail"><p className="muted">{err || "Loading…"}</p></aside>;
+  return <Detail t={t} reload={() => { setN((v) => v + 1); reload(); }} />;
 }
 
 function Detail({ t, reload }: { t: any; reload: () => void }) {
@@ -55,11 +67,12 @@ function Detail({ t, reload }: { t: any; reload: () => void }) {
     {t.verification && <p className={`verdict ${t.verification.verdict}`}>Photo check: {t.verification.verdict.replace("_", " ")} · {t.verification.reason}{t.verification.officerOverride && " (officer override)"}</p>}
     {t.agentTrace?.length > 0 && <details><summary>Agent trace ({t.agentTrace.length})</summary><ul className="steps">{t.agentTrace.map((s: any, i: number) => <li key={i}><code>{s.tool}</code> {s.result}</li>)}</ul></details>}
     <details><summary>Lifecycle</summary><ul className="steps">{t.lifecycle.map((l: any, i: number) => <li key={i}><code>{l.state}</code> {l.by} · {ago(l.at)} {l.note}</li>)}</ul></details>
-    {t.updates?.length > 0 && <div className="update"><p>{t.updates.at(-1).message}</p><button className="chip" onClick={() => playFrom(`/api/ticket/${t.id}/speech`).catch((e) => setMsg(e.message))}>▶ Hear the callback</button></div>}
-    {TRANSITIONS[t.status as keyof typeof TRANSITIONS].length > 0 && <div className="form">
+    {t.updates?.length > 0 && <div className="update"><p>{t.updates.at(-1).message}</p><button className="chip" onClick={() => playFrom(`/api/ticket/${t.id}/speech?i=${t.updates.length - 1}`).catch((e) => setMsg(e.message))}>▶ Hear the callback</button></div>}
+    {t.status === "Resolved" && <p className="muted small">Waiting for the citizen to confirm. Only they can close it.</p>}
+    {TRANSITIONS[t.status as keyof typeof TRANSITIONS].some((x) => x !== "Closed") && <div className="form">
       <label className="field">Note to citizen<input value={note} maxLength={400} onChange={(e) => setNote(e.target.value)} /></label>
       {t.status === "InProgress" && <label className="field">Resolution photo (Gemini checks it)<input type="file" accept="image/*" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { try { setAfter(await shrinkImage(f)); } catch (x) { setMsg((x as Error).message); } } }} /></label>}
-      <div className="row">{TRANSITIONS[t.status as keyof typeof TRANSITIONS].map((s) => <button key={s} className="btn primary" disabled={busy} onClick={() => move(s)}>{busy ? "…" : s === "InProgress" && t.status === "Resolved" ? "Reopen" : `Mark ${STATE_LABEL[s].toLowerCase()}`}</button>)}</div>
+      <div className="row">{TRANSITIONS[t.status as keyof typeof TRANSITIONS].filter((x) => x !== "Closed").map((s) => <button key={s} className="btn primary" disabled={busy} onClick={() => move(s)}>{busy ? "…" : s === "InProgress" && t.status === "Resolved" ? "Reopen" : `Mark ${STATE_LABEL[s].toLowerCase()}`}</button>)}</div>
       {blocked && <div className="verdict not_fixed"><p>Gemini does not think this is fixed: {blocked.reason}</p><button className="btn" onClick={() => move("Resolved", true)}>Override and resolve (recorded)</button></div>}
     </div>}
     {msg && <p className="muted">{msg}</p>}

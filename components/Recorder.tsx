@@ -17,15 +17,20 @@ export default function Recorder({ onAudio, max = 45 }: { onAudio: (b: Blob | nu
     if (samples < 8000) { setErr("That was too short. Speak for a few seconds."); onAudio(null); return; }
     const blob = wavBlob(chunks.current); setUrl(URL.createObjectURL(blob)); onAudio(blob);
   };
+  const starting = useRef(false), gone = useRef(false);
   const start = async () => {
+    if (starting.current) return; starting.current = true;
     setErr(""); setUrl(""); onAudio(null); chunks.current = []; setSecs(0);
     try {
-      stop.current = await openMic((pcm, l) => { chunks.current.push(pcm); setLevel(l); });
+      const close = await openMic((pcm, l) => { chunks.current.push(pcm); setLevel(l); });
+      if (gone.current) return close();
+      stop.current = close;
       setOn(true);
       let s = 0; timer.current = setInterval(() => { setSecs(++s); if (s >= max) finish(); }, 1000);
     } catch { setErr("Microphone access is needed. You can type instead."); }
+    finally { starting.current = false; }
   };
-  useEffect(() => () => { clearInterval(timer.current); stop.current?.(); }, []);
+  useEffect(() => { gone.current = false; return () => { gone.current = true; clearInterval(timer.current); stop.current?.(); }; }, []);
 
   return (
     <div className="rec">

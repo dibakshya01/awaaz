@@ -8,6 +8,8 @@ type Line = { who: "you" | "agent" | "tool"; text: string };
 export default function LiveCall({ role, lang = "", hints }: { role: "citizen" | "officer"; lang?: string; hints: string[] }) {
   const [state, setState] = useState<"idle" | "connecting" | "live">("idle");
   const [lines, setLines] = useState<Line[]>([]), [lat, setLat] = useState<number[]>([]);
+  const [pending, setPending] = useState<{ id: string; name: string; args: Record<string, unknown> } | null>(null);
+  const answer = (ok: boolean) => { if (pending) ws.current?.send(JSON.stringify({ type: "confirm", id: pending.id, ok })); setPending(null); };
   const [level, setLevel] = useState(0), [err, setErr] = useState(""), [text, setText] = useState(""), [where, setWhere] = useState("");
   const ws = useRef<WebSocket | null>(null), mic = useRef<(() => void) | null>(null), out = useRef<AudioContext | null>(null);
   const playing = useRef<AudioBufferSourceNode[]>([]), at = useRef(0), end = useRef<HTMLDivElement>(null);
@@ -17,7 +19,7 @@ export default function LiveCall({ role, lang = "", hints }: { role: "citizen" |
     return last && last.who === who && who !== "tool" ? [...l.slice(0, -1), { who, text: last.text + t }] : [...l, { who, text: t }];
   });
   const hush = () => { playing.current.forEach((s) => { try { s.stop(); } catch {} }); playing.current = []; at.current = 0; };
-  const hangUp = () => { mic.current?.(); mic.current = null; ws.current?.close(); ws.current = null; hush(); out.current?.close().catch(() => {}); out.current = null; setState("idle"); setLevel(0); };
+  const hangUp = () => { mic.current?.(); mic.current = null; ws.current?.close(); ws.current = null; setPending(null); hush(); out.current?.close().catch(() => {}); out.current = null; setState("idle"); setLevel(0); };
 
   const play = (buf: ArrayBuffer) => {
     const ctx = out.current; if (!ctx) return;
@@ -30,8 +32,15 @@ export default function LiveCall({ role, lang = "", hints }: { role: "citizen" |
 
   const call = async () => {
     setErr(""); setLines([]); setLat([]); setState("connecting");
-    out.current = new AudioContext(); await out.current.resume();
-    const sock = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/live?role=${role}&lang=${lang}&cid=${citizenId()}`);
+    out.current = new AudioContext(); const resumed = out.current.resume();
+    // The microphone is opened inside the tap (iPhone requires it), before anything is awaited.
+    const frames: ArrayBuffer[] = [];
+    let target: WebSocket | null = null;
+    const opening = openMic((pcm, l) => { setLevel(l); if (target?.readyState === 1) target.send(pcm.buffer as ArrayBuffer); else if (frames.length < 40) frames.push(pcm.buffer as ArrayBuffer); });
+    opening.catch(() => {});
+    await resumed.catch(() => {});
+    const sock = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/live?role=${role}&lang=${lang}`);
+    sock.addEventListener("open", () => sock.send(JSON.stringify({ type: "hello", cid: citizenId() })));
     sock.binaryType = "arraybuffer"; ws.current = sock;
     sock.onmessage = (e) => {
       if (typeof e.data !== "string") return play(e.data);
@@ -39,12 +48,17 @@ export default function LiveCall({ role, lang = "", hints }: { role: "citizen" |
       if (m.type === "ready") { setState("live"); setWhere(`${m.model} · ${m.region}`); }
       else if (m.type === "transcript") add(m.who, m.text);
       else if (m.type === "interrupted") hush();
+      else if (m.type === "confirm") setPending({ id: m.id, name: m.name, args: m.args });
       else if (m.type === "latency") setLat((l) => [...l, m.ms]);
       else if (m.type === "tool" && m.status !== "running") add("tool", `${m.name.replace(/_/g, " ")} ${m.status === "done" ? "✓" : "✗"} ${JSON.stringify(m.result).slice(0, 220)}`);
       else if (m.type === "error") setErr(m.message);
     };
     sock.onclose = () => { if (ws.current === sock) hangUp(); };
-    try { mic.current = await openMic((pcm, l) => { setLevel(l); if (sock.readyState === 1) sock.send(pcm.buffer as ArrayBuffer); }); }
+    try {
+      const close = await opening;
+      if (ws.current !== sock) return close(); // hung up while the permission prompt was open
+      mic.current = close; target = sock;
+    }
     catch { setErr("No microphone. You can type to the agent instead."); }
   };
   const say = (v: string) => { if (!v.trim() || ws.current?.readyState !== 1) return; ws.current.send(JSON.stringify({ type: "text", text: v })); add("you", v); setText(""); };
@@ -62,6 +76,7 @@ export default function LiveCall({ role, lang = "", hints }: { role: "citizen" |
         {state !== "idle" && <p className="muted small">{where}{p50 !== null && ` · reply latency p50 ${ms(p50)} (includes end-of-speech detection)`}</p>}
         {err && <p className="err">{err}</p>}
       </div>
+      {pending && <div className="verdict" role="alertdialog" aria-label="Confirm action"><b>Confirm: {pending.name.replace(/_/g, " ")}</b><p className="small">{Object.entries(pending.args || {}).map(([k, v]) => `${k.replace(/_/g, " ")}: ${String(v)}`).join(" · ")}</p><div className="row"><button className="btn primary sm" onClick={() => answer(true)}>Confirm</button><button className="btn sm" onClick={() => answer(false)}>Cancel</button></div></div>}
       <div className="hints">{hints.map((h) => <button key={h} className="chip" disabled={state !== "live"} onClick={() => say(h)}>{h}</button>)}</div>
       {lines.length > 0 && <div className="transcript">{lines.map((l, i) => <p key={i} className={l.who}>{l.text}</p>)}<div ref={end} /></div>}
       {state === "live" && <form className="row" onSubmit={(e) => { e.preventDefault(); say(text); }}><input value={text} onChange={(e) => setText(e.target.value)} placeholder="Or type to the agent" /><button className="btn">Send</button></form>}

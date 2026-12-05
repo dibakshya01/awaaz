@@ -31,11 +31,13 @@ export const listCampaigns = async () => (await db().collection("campaigns").ord
 export const listResponses = async (id: string) =>
   (await db().collection("campaigns").doc(id).collection("responses").limit(1000).get()).docs.map((d) => d.data() as CampaignResponse).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
-export async function createCampaign(input: { title: string; goal: string; ward: string }): Promise<Campaign> {
+export async function createCampaign(input: { title: string; goal: string; ward: string; demo?: boolean }): Promise<Campaign> {
   const title = input.title.trim().slice(0, 90), goal = input.goal.trim().slice(0, 500);
   if (!title || !goal) throw new HttpError(400, "Give the campaign a title and say what you want to learn");
   if (input.ward !== "All wards" && !WARDS.includes(input.ward)) throw new HttpError(400, "Choose a ward");
-  if ((await screen(`${title}\n${goal}`, true)).status === "blocked") throw new HttpError(422, "That wording did not pass content screening");
+  const check = await screen(`${title}\n${goal}`, true);
+  if (check.status === "blocked") throw new HttpError(422, "That wording did not pass content screening");
+  if (check.status === "unavailable") throw new HttpError(503, "New campaigns are paused for a moment. Please try again.");
   const id = newId("VC");
   const q = await jsonCall<Campaign["questions"]>({
     requestId: id, step: "campaign_synthesis",
@@ -43,7 +45,7 @@ export async function createCampaign(input: { title: string; goal: string; ward:
     parts: [{ text: JSON.stringify({ title, goal, ward: input.ward }) }],
     schema: { type: Type.OBJECT, properties: { en: str, hi: str, bn: str }, required: ["en", "hi", "bn"] },
   });
-  const c: Campaign = { id, title, goal, ward: input.ward, status: "live", createdAt: new Date().toISOString(), questions: q, responseCount: 0 };
+  const c: Campaign = { id, title, goal, ward: input.ward, status: "live", createdAt: new Date().toISOString(), questions: q, responseCount: 0, demo: !!input.demo };
   await db().collection("campaigns").doc(id).set(c);
   return c;
 }

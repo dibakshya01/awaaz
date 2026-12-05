@@ -4,6 +4,7 @@ import { fail, rateLimit, sameOrigin } from "@/lib/http";
 import { intake, type IntakeEvent } from "@/lib/intake";
 import { validEmail } from "@/lib/notify";
 import { HttpError, takeDailySlot } from "@/lib/store";
+import { WARDS } from "@/lib/taxonomy";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,7 +24,9 @@ export async function POST(req: Request) {
       note: field(form, "note"), email: email || undefined, geo: lat && lng ? { lat, lng } : undefined,
       audio: await file(form, "audio", "audio"), image: await file(form, "image", "image"), channel: "web_voice" as const,
     };
-    if (!(await takeDailySlot())) throw new HttpError(429, "The demo has reached today's limit");
+    if ((input.ward && !WARDS.includes(input.ward)) || !(input.severity >= 1 && input.severity <= 5)) throw new HttpError(400, input.severity >= 1 && input.severity <= 5 ? "Choose a ward" : "Severity must be 1 to 5");
+    rateLimit(req, "grievance-day", 60, 86_400_000);
+    if (!(await takeDailySlot("report"))) throw new HttpError(429, "The demo has reached today's limit");
     const enc = new TextEncoder();
     const stream = new ReadableStream({
       async start(ctrl) {

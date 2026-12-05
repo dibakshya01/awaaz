@@ -17,11 +17,12 @@ export function sameOrigin(req: Request) {
 
 const hits = new Map<string, number[]>();
 export function rateLimit(req: Request, bucket: string, max: number, windowMs = 60_000) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "local";
+  let ip = req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "local";
+  if (ip.includes(":")) ip = ip.split(":").slice(0, 4).join(":"); // one IPv6 subscriber, one bucket
   const key = `${bucket}:${ip}`, now = Date.now();
   const recent = (hits.get(key) || []).filter((t) => now - t < windowMs);
   if (recent.length >= max) throw new HttpError(429, "Too many requests. Please wait a minute.");
   recent.push(now);
   hits.set(key, recent);
-  if (hits.size > 5000) hits.clear();
+  while (hits.size > 5000) hits.delete(hits.keys().next().value!); // oldest first, never a global reset
 }

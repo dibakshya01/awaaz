@@ -1,5 +1,5 @@
 import { citizenHash } from "@/lib/auth";
-import { fail, json } from "@/lib/http";
+import { fail, json, rateLimit } from "@/lib/http";
 import { rank } from "@/lib/priority";
 import { listTickets } from "@/lib/store";
 import { ownerView, topClusters } from "@/lib/views";
@@ -7,6 +7,7 @@ import { ownerView, topClusters } from "@/lib/views";
 export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   try {
+    rateLimit(req, "pulse", 90);
     const ward = new URL(req.url).searchParams.get("ward") || undefined;
     const me = req.headers.get("x-citizen-id") ? citizenHash(req) : undefined;
     const tickets = await listTickets();

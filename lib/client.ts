@@ -13,12 +13,16 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 /** Fetch server-generated speech and play it. */
+let player: HTMLAudioElement | undefined;
+const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
 export async function playFrom(path: string) {
+  // iPhone only lets audio start inside the tap, so unlock one element before the network wait.
+  const a = (player ??= new Audio());
+  a.src = SILENCE; a.play().catch(() => {});
   const res = await fetch(path, { headers: { "x-citizen-id": citizenId() } });
   if (!res.ok) throw new Error("Voice is not available right now");
   const url = URL.createObjectURL(await res.blob());
-  const a = new Audio(url);
-  a.onended = () => URL.revokeObjectURL(url);
+  a.src = url; a.onended = () => URL.revokeObjectURL(url);
   await a.play();
 }
 
@@ -33,9 +37,12 @@ export function downsample(input: Float32Array, from: number, to = 16000): Int16
 }
 
 export async function openMic(onPcm: (pcm: Int16Array, level: number) => void) {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-  const ctx = new AudioContext();
-  await ctx.audioWorklet.addModule("/pcm-worklet.js");
+  const ctx = new AudioContext(); // created inside the tap, before any await (required on iPhone)
+  let stream: MediaStream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    await ctx.audioWorklet.addModule("/pcm-worklet.js");
+  } catch (e) { ctx.close().catch(() => {}); throw e; }
   const node = new AudioWorkletNode(ctx, "tap");
   let pending: number[] = [];
   node.port.onmessage = (e: MessageEvent<Float32Array>) => {

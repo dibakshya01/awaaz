@@ -13,6 +13,7 @@ import { topClusters } from "./views";
 import type { TicketState } from "./types";
 
 export type Role = "citizen" | "officer";
+
 const s = (description: string, values?: string[]) => ({ type: Type.STRING, description, ...(values ? { format: "enum", enum: values } : {}) });
 const fn = (name: string, description: string, properties: Record<string, object> = {}, required: string[] = []) => ({ name, description, parameters: { type: Type.OBJECT, properties, required } });
 const ward = s("ward name", WARDS);
@@ -46,15 +47,15 @@ export function systemInstruction(role: Role, languageHint: string) {
     : `${common} You are talking to a citizen with no login. To file a report collect what, where, ward and how serious (1 to 5), read it back, and only then call file_report. Then tell them the ticket id slowly, the department and the deadline. Help information comes from a sample pilot corpus; say so if asked how official it is. In danger to life, tell them to call 112.`;
 }
 
-export async function runTool(role: Role, name: string, a: Record<string, unknown>, me: string): Promise<unknown> {
+export async function runTool(role: Role, name: string, a: Record<string, unknown>, me: string, demo = false): Promise<unknown> {
   if (!declarations[role].some((d) => d.name === name)) throw new HttpError(403, "Tool not available");
   const str = (k: string) => String(a[k] ?? "").slice(0, 800);
   const id = () => str("ticket_id").trim().toUpperCase();
   switch (name) {
     case "file_report": {
-      if (!(await takeDailySlot())) throw new HttpError(429, "Daily demo limit reached");
+      if (!(await takeDailySlot("report"))) throw new HttpError(429, "Daily demo limit reached");
       const r = await intake({ citizenHash: me, note: str("description"), ward: str("ward"), severity: Math.round(Number(a.severity)), channel: "live_agent" });
-      return { ticket_id: r.ticket.id, status: r.ticket.status, department: r.ticket.department, due_by: r.ticket.slaDueAt.slice(0, 10), priority_score: r.priorityScore, similar_open_reports: r.frequency - 1 };
+      return { ticket_id: r.ticket.id, status: r.ticket.status, department: r.ticket.department, due_by: r.ticket.slaDueAt.slice(0, 10), priority_score: r.priorityScore, other_people_affected: Math.max(0, r.frequency - 1) };
     }
     case "my_reports":
       return rank(await listTickets()).filter((t) => t.citizenHash === me).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 8).map((t) => ({ ticket_id: t.id, issue: t.summary, status: t.status, department: t.department, latest_update: t.updates.at(-1)?.message }));
@@ -73,15 +74,15 @@ export async function runTool(role: Role, name: string, a: Record<string, unknow
     }
     case "open_campaigns":
       return (await listCampaigns()).filter((c) => c.status === "live").slice(0, 5).map((c) => ({ campaign_id: c.id, title: c.title, ward: c.ward, questions: c.questions }));
-    case "answer_campaign": { const r = await respond(str("campaign_id"), { citizenHash: me, ward: str("ward"), text: str("answer") }); return { recorded: true, understood_as: r.summary }; }
+    case "answer_campaign": { if (!(await takeDailySlot("campaign"))) throw new HttpError(429, "Daily demo limit reached"); const r = await respond(str("campaign_id"), { citizenHash: me, ward: str("ward"), text: str("answer") }); return { recorded: true, understood_as: r.summary }; }
     case "ticket_details": {
       const t = await getTicket(id());
       if (!t) throw new HttpError(404, "Ticket not found");
       return { ticket_id: t.id, issue: t.summary, ward: t.ward, severity: t.severity, status: t.status, department: t.department, support_from: t.collaborators, due_by: t.slaDueAt.slice(0, 10), photo: t.photoObservation, history: t.lifecycle.map((l) => `${l.state} by ${l.by}`) };
     }
-    case "move_ticket": { const r = await officerTransition(id(), str("to") as TicketState, { note: str("note"), by: "officer (voice)" }); return { ticket_id: r.ticket.id, status: r.ticket.status, citizen_told: r.update?.message, delivery: r.update?.delivery }; }
-    case "operations_metrics": return summarise(await listMetrics(600));
-    case "start_campaign": { const c = await createCampaign({ title: str("title"), goal: str("goal"), ward: str("ward") }); return { campaign_id: c.id, question: c.questions.en }; }
+    case "move_ticket": { const r = await officerTransition(id(), str("to") as TicketState, { note: str("note"), by: demo ? "demo officer (voice)" : "officer (voice)", demo }); return { ticket_id: r.ticket.id, status: r.ticket.status, citizen_told: r.update?.message, delivery: r.update?.delivery }; }
+    case "operations_metrics": return summarise((await listMetrics()).filter((m) => !m.synthetic));
+    case "start_campaign": { if (!(await takeDailySlot("officer"))) throw new HttpError(429, "Daily demo limit reached"); const c = await createCampaign({ title: str("title"), goal: str("goal"), ward: str("ward"), demo }); return { campaign_id: c.id, question: c.questions.en }; }
     case "campaign_results": {
       if (!a.campaign_id) return (await listCampaigns()).slice(0, 8).map((c) => ({ campaign_id: c.id, title: c.title, voices: c.responseCount, status: c.status }));
       const sy = await synthesise(str("campaign_id").toUpperCase());

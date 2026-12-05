@@ -1,6 +1,6 @@
 import { Type, type Part } from "@google/genai";
 import { config } from "./config";
-import { addUsage, ai, emptyUsage } from "./gemini";
+import { addUsage, ai, emptyUsage, recordCall } from "./gemini";
 import { SUBCATEGORIES, TYPES, WARDS } from "./taxonomy";
 import type { Classification } from "./types";
 
@@ -66,6 +66,7 @@ export async function understand(input: { audio?: { data: Buffer; mime: string }
     } catch (e) {
       lastError = e;
       console.error("understand_failed", attempt, (e as Error).message.slice(0, 300));
+      await recordCall({ requestId: `REQ-RETRY-${started}`, step: "understand", usage, llmMs: Date.now() - started, ok: false });
     }
   }
   throw lastError;

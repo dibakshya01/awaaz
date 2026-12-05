@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { checkPasscode, issueSession, verifySession } from "@/lib/auth";
+import { checkPasscode } from "@/lib/auth";
+import { hashPassword, issueSession, readSession, verifyPassword } from "@/lib/session";
 import { centre, cluster } from "@/lib/campaigns";
-import { canTransition, TRANSITIONS } from "@/lib/lifecycle";
+import { imageType } from "@/lib/form";
+import { canTransition, OFFICER_STATES, TRANSITIONS } from "@/lib/lifecycle";
 import { costUsd } from "@/lib/pricing";
 import { hydrate } from "@/lib/store";
 import { officerView } from "@/lib/views";
@@ -27,6 +29,10 @@ describe("priority engine", () => {
     const lone = t({ clusterKey: "x", severity: 4 });
     expect(rank([lone, ...many], now)[0].clusterKey).toBe("road|pothole|gariahat");
   });
+  it("counts a person once, however often they file or support", () => {
+    const f = clusterFrequency([t({ citizenHash: "p" }), t({ citizenHash: "p" }), t({ citizenHash: "q", supporters: ["p"] }), t({ createdAt: "2026-09-01T00:00:00Z", supporters: ["r"] })], now);
+    expect(f.get("road|pothole|gariahat")).toBe(3);
+  });
   it("builds stable cluster keys", () => expect(clusterKey("road", "pothole", "Park Street")).toBe("road|pothole|park-street"));
 });
 
@@ -38,20 +44,35 @@ describe("officer view", () => {
 });
 
 describe("ticket state machine", () => {
-  it("walks the closed loop", () => { expect(canTransition("New", "Routed")).toBe(true); expect(canTransition("Resolved", "Closed")).toBe(true); expect(canTransition("Resolved", "InProgress")).toBe(true); });
+  it("walks the closed loop", () => { expect(canTransition("New", "Routed")).toBe(true); expect(canTransition("Resolved", "Closed")).toBe(true); expect(canTransition("Resolved", "InProgress")).toBe(true); expect(OFFICER_STATES).not.toContain("Closed"); });
   it("refuses shortcuts", () => { expect(canTransition("New", "Resolved")).toBe(false); expect(TRANSITIONS.Closed).toEqual([]); });
 });
 
-describe("officer sessions", () => {
-  it("accepts only an unexpired, correctly signed token", () => {
-    const tok = issueSession("s3cret", now);
-    expect(verifySession(tok, "s3cret", now)).toBe(true);
-    expect(verifySession(tok, "other", now)).toBe(false);
-    expect(verifySession(tok.replace(/\.[^.]+\./, ".9999999999999."), "s3cret", now)).toBe(false);
-    expect(verifySession(tok, "s3cret", now + 9 * 3600_000)).toBe(false);
-    expect(verifySession(undefined, "s3cret", now)).toBe(false);
+describe("sessions and passwords", () => {
+  const who = { role: "citizen" as const, account: "a", citizen: "c", name: "n", org: "" };
+  it("accepts only an unexpired, correctly signed session", () => {
+    const tok = issueSession(who, "s3cret", now);
+    expect(readSession(tok, "s3cret", now)?.citizen).toBe("c");
+    expect(readSession(tok, "other", now)).toBeNull();
+    expect(readSession(tok, "s3cret", now + 8 * 86_400_000)).toBeNull();
+    const forged = Buffer.from(JSON.stringify({ ...who, role: "officer", exp: now + 1e9 })).toString("base64url") + "." + tok.split(".")[1];
+    expect(readSession(forged, "s3cret", now)).toBeNull();
+    expect(readSession(undefined, "s3cret", now)).toBeNull();
+  });
+  it("stores passwords only as salted scrypt hashes", async () => {
+    const { salt, hash } = await hashPassword("correct horse");
+    expect(hash).not.toContain("correct");
+    expect(await verifyPassword("correct horse", salt, hash)).toBe(true);
+    expect(await verifyPassword("wrong horse", salt, hash)).toBe(false);
   });
   it("never accepts a passcode when none is configured", () => expect(checkPasscode("")).toBe(false));
+});
+
+describe("uploads", () => {
+  it("trusts bytes, not the claimed type", () => {
+    expect(imageType(Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0]))).toBe("image/jpeg");
+    expect(imageType(Buffer.from("<html><script>alert(1)</script>"))).toBeNull();
+  });
 });
 
 describe("privacy backstop", () => {

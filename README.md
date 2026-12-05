@@ -6,6 +6,15 @@ Team **Zero Trust on the rocks** · Build with Google Gemini · Open Innovation:
 
 **Live:** https://awaaz-912923310481.asia-south1.run.app · The Control Room has an “Enter as demo officer” button so reviewers can see the municipal side without credentials.
 
+## What it is
+
+A software-as-a-service front door for municipal bodies, free for citizens, that installs to a phone's home screen.
+
+- **Landing page** with a live illustration, measured headline numbers, plans, brochure, light and dark themes.
+- **Log in as a citizen or a municipal organisation** (email and password; Google sign-in when a client ID is set). Reporting never needs a login.
+- **Is Awaaz in your area?** An animated dotted world map. New areas get a free-demo request form (officials) or an automatically created petition with sample contacts (citizens).
+- **The loop:** voice or photo report → Gemini understanding → agent routing → officer action → photo check → spoken update → the citizen confirms or reopens.
+
 ## Voice in every direction
 
 | Channel | What you can do | Gemini surface |
@@ -14,7 +23,7 @@ Team **Zero Trust on the rocks** · Build with Google Gemini · Open Innovation:
 | Government → Citizen | Live conversation: report, status, how-to-get-a-certificate, book a visit; spoken status callbacks | Gemini Live (barge-in, tool calls), Gemini TTS |
 | Citizen → Citizen | “Me too” on a neighbour's issue, by tap or voice | Live tools |
 | Municipal voice campaigns | Ask aloud in 3 languages, hear answers, cluster themes, hear the briefing | audio understanding, embeddings, TTS |
-| Government operations | Run the queue by voice; cross-department support | Live tools, Agent Development Kit |
+| Government operations | Run the queue by voice (a person taps Confirm before anything changes); cross-department support | Live tools, Agent Development Kit |
 
 ## Architecture
 
@@ -30,17 +39,27 @@ Firestore: tickets, grievances, campaigns, metrics, notifications · private Clo
 - **One audio hop.** There is no separate speech-to-text service; Gemini hears the audio directly, so STT latency is part of the model latency.
 - **One service** serves the UI, the API and the voice WebSocket. Clients never touch Firestore.
 - **Priority:** `clusterKey = (type, subCategory, ward)`, `score = severity × ln(1 + open reports in 30 days + supporters)`. The citizen's severity is authoritative.
-- **Closed loop:** New → Routed → In progress → Resolved → Closed. On resolve, Gemini compares before and after photos; the citizen confirms or reopens.
+- **Closed loop:** New → Routed → In progress → Resolved → Closed. When the officer attaches a repair photo, Gemini compares it with the original. Only the citizen can close or reopen.
+- **Priority counts people:** one person filing twice, or filing and supporting, counts once.
 - **Agents (ADK):** the routing agent calls `lookup_similar_reports`, `assign_department`, `set_sla`, `request_support`, `escalate_emergency`; every call is stored on the ticket. A rule-based floor keeps tickets owned if the agent fails.
-- **Metrics:** every model call records latency, time to classification, tokens by modality, cost at list price, model and region; p50/p95 and per-call detail are on the Control Room.
+- **Metrics:** generation and live-voice calls record latency, time to classification, tokens by modality, cost at list price, model and region (embedding calls are not metered). p50/p95 and per-call detail are on the Control Room, with synthetic replay traffic reported separately.
+
+## Measured on the prototype (5–6 Dec 2026)
+
+| | |
+|---|---|
+| Live voice reply, median | about 0.45 s for typed turns, about 0.8–1.0 s for spoken turns |
+| Time to classification | about 1.2–2.5 s (target 1.5 s; photo reports are the slower end) |
+| Model cost to understand one report | about $0.001 |
+| Scale replay | 500 synthetic voice notes in five languages, no failures, 6 concurrent |
 
 ## Governance
 
-Sensitive Data Protection redacts text before it is stored (fails closed). Model Armor screens typed text and transcripts for prompt injection. Officer routes need a signed, HttpOnly session checked on the server. Voice-agent tools run server-side under the caller's own role. Raw audio is never served to any client; the media bucket is private with 30-day deletion. Public endpoints are rate limited with a daily cap.
+Sensitive Data Protection redacts text before it is stored (fails closed). Model Armor screens typed text and transcripts for prompt injection, and public wording (petitions, campaigns) for harmful content. Sessions are signed HttpOnly cookies checked on the server; passwords are salted scrypt hashes. Voice-agent tools run server-side under the caller's role, and state changes need a human tap. Uploads are typed by their bytes; photos are served with a sandboxing policy; raw audio is never served. Public endpoints are rate limited and model use has daily budgets. Email callbacks go only to approved inboxes in the pilot. Demo officers cannot close tickets or close other people's campaigns, and their sessions last two hours.
 
 ## Honest limits
 
-Prototype: sample wards and a sample help corpus; seeded and replayed records are labelled as such; the demo officer button exists so judges can see the Control Room; phone/WhatsApp ingestion, BigQuery analytics and a full RBAC hierarchy are roadmap.
+Prototype: sample wards, sample help corpus, sample petition contacts and illustrative pricing and scenarios. Replayed records are labelled synthetic. The demo officer button exists so reviewers can see the Control Room, which means any visitor can see redacted transcripts and report photos and move tickets forward. Rate limits are per instance. Petitions are not delivered to any authority. Phone and WhatsApp ingestion, BigQuery analytics, email verification and a full role hierarchy are roadmap.
 
 ## Run it
 
@@ -50,7 +69,11 @@ cp .env.example .env.local   # fill in
 gcloud auth application-default login
 npm run dev                  # http://localhost:3000
 npm test && npm run typecheck
+BASE=http://localhost:3000 npm run test:abuse
+BASE=http://localhost:3000 npm run test:e2e
 ```
+
+See [tests/TEST_PLAN.md](tests/TEST_PLAN.md) for the cases and results.
 
 Runtime service account roles: `aiplatform.user`, `datastore.user`, `logging.logWriter`, `dlp.user`, `modelarmor.user`, and `storage.objectUser` on the media bucket. Deploy with `gcloud run deploy --source .`.
 

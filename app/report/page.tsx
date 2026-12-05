@@ -11,9 +11,9 @@ import { label, WARDS } from "@/lib/taxonomy";
 export default function Report() {
   const { lang } = useLang();
   const [audio, setAudio] = useState<Blob | null>(null), [photo, setPhoto] = useState<Blob | null>(null), [preview, setPreview] = useState("");
-  const [severity, setSeverity] = useState(3), [ward, setWard] = useState(WARDS[0]), [email, setEmail] = useState(""), [note, setNote] = useState("");
+  const [severity, setSeverity] = useState(3), [ward, setWard] = useState(""), [email, setEmail] = useState(""), [note, setNote] = useState("");
   const [geo, setGeo] = useState<{ lat: number; lng: number } | null>(null);
-  const [busy, setBusy] = useState(false), [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false), [err, setErr] = useState(""), [round, setRound] = useState(0);
   const [u, setU] = useState<any>(null), [tk, setTk] = useState<any>(null), [steps, setSteps] = useState<any[]>([]), [done, setDone] = useState<any>(null);
   const out = useRef<HTMLDivElement>(null);
   useEffect(() => { if (u) out.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [u]);
@@ -39,7 +39,7 @@ export default function Report() {
           if (e.event === "understood") setU(e);
           if (e.event === "ticket") setTk(e);
           if (e.event === "agent") setSteps((s) => [...s, e.step]);
-          if (e.event === "done") { setDone(e); finished = true; }
+          if (e.event === "done") { setDone(e); finished = true; setNote(""); setAudio(null); setPhoto(null); setPreview(""); setRound((n) => n + 1); }
           if (e.event === "error") throw new Error(e.message);
         }
         if (end) break;
@@ -52,7 +52,7 @@ export default function Report() {
   return (<div className="narrow">
     <h2>{t("report", lang)}</h2>
     <div className="card form">
-      <Recorder onAudio={setAudio} />
+      <Recorder key={round} onAudio={setAudio} />
       <label className="field">{t("note", lang)}<textarea rows={2} maxLength={600} value={note} onChange={(e) => setNote(e.target.value)} /></label>
       <label className="field photo">{t("photo", lang)}
         <input type="file" accept="image/*" capture="environment" onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; try { const b = await shrinkImage(f); setPhoto(b); setPreview(URL.createObjectURL(b)); setErr(""); } catch (x) { setErr((x as Error).message); } }} />
@@ -63,7 +63,7 @@ export default function Report() {
         <div className="between muted small"><span>{t("sev1", lang)}</span><span>{t("sev5", lang)}</span></div>
       </fieldset>
       <div className="two">
-        <label className="field">{t("ward", lang)}<select value={ward} onChange={(e) => setWard(e.target.value)}>{WARDS.map((w) => <option key={w}>{w}</option>)}</select></label>
+        <label className="field">{t("ward", lang)}<select value={ward} onChange={(e) => setWard(e.target.value)}><option value="">Hear it from my voice</option>{WARDS.map((w) => <option key={w}>{w}</option>)}</select></label>
         <label className="field">{t("email", lang)}<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /></label>
       </div>
       <button type="button" className="chip" onClick={() => navigator.geolocation?.getCurrentPosition((p) => setGeo({ lat: p.coords.latitude, lng: p.coords.longitude }), () => setErr("Location not shared. The ward is enough."))}>{geo ? `📍 ${geo.lat.toFixed(4)}, ${geo.lng.toFixed(4)}` : "📍 Add location"}</button>
@@ -83,7 +83,7 @@ export default function Report() {
       {tk && <div className="card result"><h3>Ticket {tk.ticketId}</h3><p>Priority <b>{tk.priorityScore}</b> = severity {severity} × ln(1 + {tk.frequency})</p></div>}
       {(steps.length > 0 || (busy && tk)) && <div className="card result"><h3>Routing agent</h3><ul className="steps">{steps.map((s, i) => <li key={i}><code>{s.tool}</code> {s.result}</li>)}{busy && <li className="muted">thinking…</li>}</ul></div>}
       {done && <div className="card result ok"><h3>{done.ticket.department}</h3><p className="big">{done.acknowledgement}</p>
-        <div className="row"><button className="btn primary" onClick={() => playFrom(`/api/ticket/${done.ticket.id}/speech`).catch((e) => setErr(e.message))}>▶ {t("listen", lang)}</button><Link className="btn" href="/pulse">{t("mine", lang)}</Link></div>
+        <div className="row"><button className="btn primary" onClick={() => playFrom(`/api/ticket/${done.ticket.id}/speech?i=${done.ticket.updates.length - 1}`).catch((e) => setErr(e.message))}>▶ {t("listen", lang)}</button><Link className="btn" href="/pulse">{t("mine", lang)}</Link></div>
       </div>}
     </div>
   </div>);

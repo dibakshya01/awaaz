@@ -11,17 +11,23 @@ export const priorityScore = (severity: number, frequency: number) =>
 
 export const isOpen = (t: Pick<Ticket, "status">) => t.status !== "Resolved" && t.status !== "Closed";
 
-type Rankable = Pick<Ticket, "clusterKey" | "status" | "createdAt" | "severity" | "supporters">;
+type Rankable = Pick<Ticket, "clusterKey" | "status" | "createdAt" | "severity" | "supporters"> & { citizenHash?: string };
 
-/** Frequency = open reports in the cluster within the window, plus "me too" supporters. */
+/**
+ * Frequency = distinct people behind a cluster: reporters of open tickets inside the window, plus
+ * "me too" supporters of any open ticket. Filing twice, or filing and supporting, counts once.
+ */
 export function clusterFrequency(tickets: Rankable[], now = Date.now()): Map<string, number> {
   const cutoff = now - WINDOW_DAYS * 86_400_000;
-  const out = new Map<string, number>();
+  const people = new Map<string, Set<unknown>>();
   for (const t of tickets) {
-    if (!isOpen(t) || Date.parse(t.createdAt) < cutoff) continue;
-    out.set(t.clusterKey, (out.get(t.clusterKey) || 0) + 1 + (t.supporters?.length || 0));
+    if (!isOpen(t)) continue;
+    const set = people.get(t.clusterKey) ?? new Set<unknown>();
+    if (Date.parse(t.createdAt) >= cutoff) set.add(t.citizenHash || t);
+    for (const s of t.supporters ?? []) set.add(s);
+    if (set.size) people.set(t.clusterKey, set);
   }
-  return out;
+  return new Map([...people].map(([k, v]) => [k, v.size]));
 }
 
 export function rank<T extends Rankable>(tickets: T[], now = Date.now()): (T & { frequency: number; priorityScore: number })[] {

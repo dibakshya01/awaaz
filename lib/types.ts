@@ -99,6 +99,7 @@ export interface Campaign {
   createdAt: string;
   questions: Record<"en" | "hi" | "bn", string>;
   responseCount: number;
+  demo?: boolean;
   synthesis?: Synthesis;
 }
 export interface CampaignResponse {

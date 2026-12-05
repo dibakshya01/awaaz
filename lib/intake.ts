@@ -29,6 +29,10 @@ export type IntakeEvent =
   | { event: "agent"; step: AgentStep }
   | { event: "done"; ticket: Ticket; acknowledgement: string; priorityScore: number; frequency: number };
 
+/** Once the ticket is saved, a later failure must not tell the citizen to start again (and file it twice). */
+async function after(step: string, f: () => Promise<void>) {
+  try { await f(); } catch (e) { console.error(`intake_${step}_failed`, (e as Error).message); }
+}
 const ext = (mime: string) => mime.split("/")[1]?.split(";")[0] || "bin";
 
 export async function intake(input: IntakeInput, emit: (e: IntakeEvent) => void = () => {}) {
@@ -36,7 +40,7 @@ export async function intake(input: IntakeInput, emit: (e: IntakeEvent) => void 
   const requestId = newId("REQ");
   if (!input.audio && !input.note?.trim()) throw new HttpError(400, "Record a short voice note or type a description");
   if (!Number.isInteger(input.severity) || input.severity < 1 || input.severity > 5) throw new HttpError(400, "Severity must be 1 to 5");
-  if (!WARDS.includes(input.ward)) throw new HttpError(400, "Choose a ward");
+  if (input.ward && !WARDS.includes(input.ward)) throw new HttpError(400, "Choose a ward");
 
   const noteScreen = await screen(input.note || "");
   if (noteScreen.status === "blocked") throw new HttpError(422, "That text looks like an attempt to instruct the system, so it was not processed.");
@@ -49,10 +53,13 @@ export async function intake(input: IntakeInput, emit: (e: IntakeEvent) => void 
   const blocked = spokenScreen.status === "blocked";
   const armorMs = (noteScreen.ms ?? 0) + (spokenScreen.ms ?? 0) || null;
   const understoodMs = Date.now() - started;
+  const ward = input.ward || (WARDS.includes(c.wardMentioned) ? c.wardMentioned : "");
   const metric = (ticketId?: string) => recordCall({ requestId, ticketId, step: "understand", usage: u.usage, llmMs: u.llmMs, e2eMs: understoodMs, ttftMs: u.ttftMs, classifiedMs: u.classifiedMs, armorMs, dlpMs: red.ms, synthetic: input.synthetic });
 
   if (blocked) { await metric(); throw new HttpError(422, "The recording contains instructions aimed at the system, so no ticket was created."); }
   if (!c.isCivicIssue) { await metric(); throw new HttpError(422, "We could not hear a civic issue in that. Please describe the problem again."); }
+
+  if (!ward) { await metric(); throw new HttpError(422, "We could not tell which ward. Say the ward name, or choose it, and send again."); }
 
   emit({
     event: "understood",
@@ -63,13 +70,13 @@ export async function intake(input: IntakeInput, emit: (e: IntakeEvent) => void 
   });
 
   const ticketId = newId("AW"), grievanceId = newId("GR"), now = new Date().toISOString();
-  const key = clusterKey(c.type, c.subCategory, input.ward);
+  const key = clusterKey(c.type, c.subCategory, ward);
   const media: Ticket["media"] = {
     audio: input.audio && (await putMedia(`${ticketId}/audio.${ext(input.audio.mime)}`, input.audio.data, input.audio.mime)),
     image: input.image && (await putMedia(`${ticketId}/before.${ext(input.image.mime)}`, input.image.data, input.image.mime)),
   };
   let ticket: Ticket = {
-    id: ticketId, grievanceId, citizenHash: input.citizenHash, type: c.type, subCategory: c.subCategory, ward: input.ward, clusterKey: key,
+    id: ticketId, grievanceId, citizenHash: input.citizenHash, type: c.type, subCategory: c.subCategory, ward, clusterKey: key,
     severity: input.severity, modelSeverity: c.modelSeverity, summary, citizenSummary, transcript, language: c.language, sentiment: c.sentiment,
     photoObservation, hazard: c.hazard, status: "New", department: "", routingReason: "", emergency: false, slaHours: 0, slaDueAt: "",
     createdAt: now, updatedAt: now, lifecycle: [{ state: "New", at: now, by: "citizen" }], agentTrace: [], updates: [], supporters: [], collaborators: [],
@@ -78,21 +85,22 @@ export async function intake(input: IntakeInput, emit: (e: IntakeEvent) => void 
   const batch = db().batch();
   batch.set(db().collection("grievances").doc(grievanceId), {
     id: grievanceId, citizenId: input.citizenHash, channel: input.channel, type: c.type, subCategory: c.subCategory, severity: input.severity, painType: c.type,
-    description: note || summary, transcript, language: c.language, mediaUrls: Object.values(media).filter(Boolean), geo: input.geo ?? null, ward: input.ward,
+    description: note || summary, transcript, language: c.language, mediaUrls: Object.values(media).filter(Boolean), geo: input.geo ?? null, ward,
     sentiment: c.sentiment, status: "New", clusterKey: key, createdAt: now, updatedAt: now,
   });
   batch.set(db().collection("tickets").doc(ticketId), ticket);
   await batch.commit();
   ticketsChanged();
-  if (input.email) await saveContact(ticketId, input.email);
-  await metric(ticketId);
+  await after("contact", async () => { if (input.email) await saveContact(ticketId, input.email); });
+  await after("metric", async () => { await metric(ticketId); });
 
-  const frequency = clusterFrequency(await clusterTickets(key)).get(key) || 1;
+  let frequency = 1;
+  await after("frequency", async () => { frequency = clusterFrequency(await clusterTickets(key)).get(key) || 1; });
   const score = priorityScore(input.severity, frequency);
   emit({ event: "ticket", ticketId, grievanceId, priorityScore: score, frequency });
 
   let acknowledgement = citizenSummary;
-  if (!input.skipRouting) {
+  if (!input.skipRouting) await after("routing", async () => {
     const r = await routeTicket(ticket, requestId, (step) => emit({ event: "agent", step }));
     const routedAt = new Date().toISOString();
     ticket = await mutateTicket(ticketId, (t) => ({
@@ -104,7 +112,8 @@ export async function intake(input: IntakeInput, emit: (e: IntakeEvent) => void 
     const update = await sendCallback(ticket, acknowledgement.includes(ticket.id) ? acknowledgement : `${acknowledgement} (${ticket.id})`);
     ticket = await mutateTicket(ticketId, (t) => ({ ...t, updates: [...t.updates, update] }));
     acknowledgement = update.message;
-  } else {
+  });
+  else {
     const dept = DEFAULT_DEPARTMENT[c.type];
     ticket = await mutateTicket(ticketId, (t) => ({ ...t, status: "Routed", department: dept, routingReason: "Rule-based routing (bulk replay)", slaHours: 96, slaDueAt: new Date(Date.now() + 96 * 3600_000).toISOString(), lifecycle: [...t.lifecycle, { state: "Routed", at: new Date().toISOString(), by: "rules" }] }));
   }
