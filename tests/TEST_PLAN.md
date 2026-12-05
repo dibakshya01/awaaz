@@ -87,6 +87,7 @@ The browser and abuse suites call real Google Cloud services and create records 
 | 8 | Email callback on the live site (5 Dec night) | a report with an approved address: routing and In progress emails both marked sent and confirmed in the inbox |
 | 9 | Reviewer pass and open allowance (6 Dec) | 21 unit tests; 44 of 44 hostile checks and 18 of 18 browser flows locally; 40 of 40 hostile checks live; visitor versus reviewer checked live, plus one live voice call each. Live browser flows: 9 of 10, the miss being the demo-request form's rate limit after repeated runs |
 | 10 | Mailbox sending (6 Dec) | 22 unit tests; against a local fake mail server a reviewer's report was mailed and a visitor's was not; 12 of 12 desktop and phone flows locally |
+| 11 | Resident and city split, talking report flow, knowledge base (6 Dec) | 49 of 49 hostile checks locally, 45 of 45 live; 18 of 18 browser flows locally; spoken auto-stop and ward follow-up with a simulated microphone; the reviewer path in a single browser checked live |
 
 ### Still needs a human
 
