@@ -4,6 +4,8 @@ Voice-first municipal grievance resolution on Google Gemini. A citizen speaks (E
 
 Team **Zero Trust on the rocks** · Build with Google Gemini · Open Innovation: Real-World Voice AI.
 
+**Live:** https://awaaz-912923310481.asia-south1.run.app · The Control Room has an “Enter as demo officer” button so reviewers can see the municipal side without credentials.
+
 ## Voice in every direction
 
 | Channel | What you can do | Gemini surface |

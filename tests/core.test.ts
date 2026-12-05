@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { checkPasscode, issueSession, verifySession } from "@/lib/auth";
-import { cluster } from "@/lib/campaigns";
+import { centre, cluster } from "@/lib/campaigns";
 import { canTransition, TRANSITIONS } from "@/lib/lifecycle";
 import { costUsd } from "@/lib/pricing";
 import { clusterFrequency, clusterKey, priorityScore, rank } from "@/lib/priority";
@@ -64,5 +64,6 @@ describe("metrics", () => {
 
 describe("voice clustering and audio", () => {
   it("groups similar vectors, largest first", () => expect(cluster([[1, 0], [0, 1], [0.05, 1], [0, 0.9]])).toEqual([[1, 2, 3], [0]]));
+  it("separates viewpoints that share a topic once the topic is removed", () => expect(cluster(centre([[9, 1, 0], [9, 0.9, 0], [9, 0, 1], [9, 0, 0.9], [9, 0, 1.1]]), 0.1)).toEqual([[2, 3, 4], [0, 1]]));
   it("downsamples 48 kHz to 16 kHz", () => expect(downsample(new Float32Array(4800).fill(0.5), 48000)).toHaveLength(1600));
 });

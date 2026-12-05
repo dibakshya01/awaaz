@@ -9,15 +9,17 @@ export default function Queue({ d, reload }: { d: any; reload: () => void }) {
   const [ward, setWard] = useState(""), [state, setState] = useState("open"), [sel, setSel] = useState("");
   const rows = d.queue.filter((t: any) => (!ward || t.ward === ward) && (state === "all" || (state === "open" ? !["Resolved", "Closed"].includes(t.status) : t.status === state)));
   const t = d.queue.find((x: any) => x.id === sel) || rows[0];
-  const open = d.queue.filter((x: any) => x.frequency > 0 && (!ward || x.ward === ward));
-  const maxF = Math.max(5, ...open.map((x: any) => x.frequency));
+  const groups: Record<string, any[]> = {};
+  for (const x of d.queue) if (x.frequency > 0 && (!ward || x.ward === ward)) (groups[x.clusterKey] ||= []).push(x);
+  const bubbles = Object.values(groups).map((g) => ({ top: g[0], severity: g.reduce((a, x) => a + x.severity, 0) / g.length })).sort((a, b) => b.top.frequency - a.top.frequency);
+  const maxF = Math.max(5, ...bubbles.map((b) => b.top.frequency));
   return (<div className="split">
     <div>
-      <div className="card matrix"><b>Priority matrix · severity × frequency</b>
+      <div className="card matrix"><b>Priority matrix · severity × frequency</b><span className="muted small"> one bubble per issue cluster</span>
         <svg viewBox="0 0 420 220">
-          {[1, 2, 3, 4, 5].map((s) => <g key={s}><line x1="30" x2="410" y1={200 - (s - 1) * 45} y2={200 - (s - 1) * 45} /><text x="12" y={204 - (s - 1) * 45}>{s}</text></g>)}
-          {open.map((x: any) => <circle key={x.id} cx={40 + ((x.frequency - 1) / (maxF - 1)) * 360} cy={200 - (x.severity - 1) * 45 + ((x.id.charCodeAt(4) % 9) - 4) * 1.6} r={t?.id === x.id ? 9 : 6} className={`s${x.severity} ${t?.id === x.id ? "sel" : ""}`} onClick={() => setSel(x.id)}><title>{x.id} {x.summary}</title></circle>)}
-          <text x="330" y="218">frequency →</text>
+          {[1, 2, 3, 4, 5].map((s) => <g key={s}><line x1="30" x2="410" y1={196 - (s - 1) * 42} y2={196 - (s - 1) * 42} /><text x="12" y={200 - (s - 1) * 42}>{s}</text></g>)}
+          {bubbles.map((b: any) => <circle key={b.top.id} cx={48 + (Math.sqrt(b.top.frequency - 1) / Math.sqrt(maxF - 1)) * 330} cy={196 - (b.severity - 1) * 42} r={Math.min(17, 3.5 + Math.sqrt(b.top.frequency) * 1.4)} className={`s${Math.round(b.severity)} ${t?.clusterKey === b.top.clusterKey ? "sel" : ""}`} onClick={() => setSel(b.top.id)}><title>{label(b.top.subCategory)} · {b.top.ward}: {b.top.frequency} voice(s), average severity {b.severity.toFixed(1)}, top score {b.top.priorityScore}</title></circle>)}
+          <text x="320" y="217">frequency →</text>
         </svg>
       </div>
       <div className="row"><select value={ward} onChange={(e) => setWard(e.target.value)}><option value="">All wards</option>{WARDS.map((w) => <option key={w}>{w}</option>)}</select>

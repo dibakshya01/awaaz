@@ -94,6 +94,15 @@ export function cluster(vectors: number[][], threshold = 0.82): number[][] {
   return groups.map((g) => g.members).sort((a, b) => b.length - a.length);
 }
 
+/** Every answer shares the campaign's topic, so remove that common direction before comparing. */
+export function centre(vectors: number[][]): number[][] {
+  if (vectors.length < 4) return vectors;
+  const mean = vectors[0].map((_, d) => vectors.reduce((a, v) => a + v[d], 0) / vectors.length);
+  return vectors.map((v) => v.map((x, d) => x - mean[d]));
+}
+/** Threshold for centred vectors, tuned on a seeded campaign with five known viewpoints. */
+const CENTRED_THRESHOLD = 0.1;
+
 export async function embed(texts: string[]): Promise<number[][]> {
   const out: number[][] = [];
   for (let i = 0; i < texts.length; i += 100) {
@@ -107,7 +116,8 @@ export async function synthesise(campaignId: string): Promise<Synthesis> {
   const campaign = await getCampaign(campaignId);
   const responses = await listResponses(campaignId);
   if (!responses.length) throw new HttpError(409, "No voices yet");
-  const groups = cluster(await embed(responses.map((r) => r.summary)));
+  const vectors = await embed(responses.map((r) => r.summary));
+  const groups = cluster(centre(vectors), vectors.length < 4 ? 0.9 : CENTRED_THRESHOLD);
   const top = groups.slice(0, 5);
   const tally = (key: (r: CampaignResponse) => string) => responses.reduce<Record<string, number>>((a, r) => ((a[key(r)] = (a[key(r)] || 0) + 1), a), {});
   const named = await jsonCall<{ themes: { name: string; sentiment: string; example: string; recommendedAction: string }[]; briefing: string }>({
