@@ -27,3 +27,6 @@ export function topClusters(tickets: Ticket[], ward?: string, me?: string, limit
   for (const t of ranked) { const best = seen.get(t.clusterKey); if (!best || t.severity > best.severity) seen.set(t.clusterKey, t); }
   return [...seen.values()].sort((a, b) => b.priorityScore - a.priorityScore).slice(0, limit).map((t) => publicView(t, me));
 }
+
+/** The light row the officer queue and search return; detail is fetched per ticket. */
+export const queueRow = (t: Ranked) => ({ id: t.id, type: t.type, subCategory: t.subCategory, ward: t.ward, clusterKey: t.clusterKey, severity: t.severity, frequency: t.frequency, priorityScore: t.priorityScore, status: t.status, department: t.department, summary: t.summary.slice(0, 140), emergency: t.emergency, objections: t.objections || 0, createdAt: t.createdAt, updatedAt: t.updatedAt, seed: t.seed, synthetic: t.synthetic });

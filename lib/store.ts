@@ -68,12 +68,16 @@ export async function listMetrics(limit = 2500): Promise<Metric[]> {
 /** Global daily cap: a public, no-login URL must not be able to drain the credits. */
 export type Budget = "report" | "live" | "campaign" | "officer" | "speech";
 const SHARE: Record<Budget, number> = { report: 1, live: 0.75, campaign: 1, officer: 0.5, speech: 1.5 };
-export async function takeDailySlot(budget: Budget = "report"): Promise<boolean> {
+/** Open-web ceilings per day, kept low and counted apart so strangers can never use up the reviewers' pool. */
+const OPEN: Record<Budget, number> = { report: 60, live: 25, campaign: 60, officer: 15, speech: 120 };
+export async function takeDailySlot(budget: Budget = "report", reviewer = false): Promise<boolean> {
+  const key = reviewer ? `reviewer_${budget}` : budget;
+  const cap = reviewer ? config.dailyCallCap * SHARE[budget] : OPEN[budget];
   const ref = db().collection("counters").doc(new Date().toISOString().slice(0, 10));
   return db().runTransaction(async (tx) => {
-    const used = ((await tx.get(ref)).data()?.[budget] as number) || 0;
-    if (used >= config.dailyCallCap * SHARE[budget]) return false;
-    tx.set(ref, { [budget]: FieldValue.increment(1) }, { merge: true });
+    const used = ((await tx.get(ref)).data()?.[key] as number) || 0;
+    if (used >= cap) return false;
+    tx.set(ref, { [key]: FieldValue.increment(1) }, { merge: true });
     return true;
   });
 }

@@ -1,6 +1,7 @@
+import { spend } from "@/lib/meter";
 import { readJson } from "@/lib/form";
 import { isDemo, isOfficer, requireOfficer } from "@/lib/auth";
-import { HttpError, takeDailySlot } from "@/lib/store";
+import { HttpError } from "@/lib/store";
 import { createCampaign, listCampaigns } from "@/lib/campaigns";
 import { fail, json, rateLimit, sameOrigin } from "@/lib/http";
 
@@ -15,7 +16,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     sameOrigin(req); requireOfficer(req); rateLimit(req, "campaign", 6);
-    if (!(await takeDailySlot("officer"))) throw new HttpError(429, "Daily demo limit reached");
+    await spend(req, "officer");
     const b = await readJson<Record<string, string>>(req);
     return json({ campaign: await createCampaign({ title: String(b.title || ""), goal: String(b.goal || ""), ward: String(b.ward || ""), demo: isDemo(req) }) });
   } catch (e) { return fail(e); }

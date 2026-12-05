@@ -4,7 +4,7 @@ Voice-first municipal grievance resolution on Google Gemini. A citizen speaks (E
 
 Team **Zero Trust on the rocks** · Build with Google Gemini · Open Innovation: Real-World Voice AI.
 
-**Live:** https://awaaz-912923310481.asia-south1.run.app · The Control Room has an “Enter as demo officer” button so reviewers can see the municipal side without credentials.
+**Live:** https://awaaz-912923310481.asia-south1.run.app · Reviewers: use the access link in the submission to open the demo Control Room.
 
 ## What it is
 
@@ -63,7 +63,11 @@ Sensitive Data Protection redacts text before it is stored (fails closed). Model
 
 ## Honest limits
 
-Google sign-in works for listed test users (the consent screen is in testing mode). Email callbacks are sent through Resend; with no verified sending domain, the pilot mails approved inboxes only, and everyone else sees and hears updates in the app. Prototype: sample wards, sample help corpus, sample petition contacts and illustrative pricing and scenarios. Replayed records are labelled synthetic. The demo officer button exists so reviewers can see the Control Room, which means any visitor can see redacted transcripts and report photos and move tickets forward. Rate limits are per instance. Petitions are not delivered to any authority. Phone and WhatsApp ingestion, BigQuery analytics, email verification and a full role hierarchy are roadmap.
+Google sign-in works for listed test users (the consent screen is in testing mode). Email callbacks are sent through Resend; with no verified sending domain, the pilot mails approved inboxes only, and everyone else sees and hears updates in the app. Prototype: sample wards, sample help corpus, sample petition contacts and illustrative pricing and scenarios. Replayed records are labelled synthetic. Anyone holding the reviewer pass can see redacted transcripts and report photos in the demo Control Room and move tickets forward. Rate limits are per instance. Petitions are not delivered to any authority. Phone and WhatsApp ingestion, BigQuery analytics, email verification and a full role hierarchy are roadmap.
+
+## Open demo and reviewer access
+
+Anyone can browse, and try a few reports and calls each day from a small shared allowance. Reviewers get an access link (or code) with the submission: it unlocks the full limits, a separate daily pool that visitors cannot drain, and the demo Control Room. The code is not in this repository.
 
 ## Run it
 

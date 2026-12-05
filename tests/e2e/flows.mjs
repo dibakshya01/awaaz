@@ -15,6 +15,7 @@ async function session(size) {
   const ctx = await browser.createBrowserContext(), p = await ctx.newPage();
   const [w, h, touch] = SIZES[size];
   await p.setViewport({ width: w, height: h, isMobile: touch, hasTouch: touch });
+  if (process.env.PASS) await p.goto(`${BASE}/judge/${process.env.PASS}`, { waitUntil: "domcontentloaded" });
   const problems = [];
   p.on("pageerror", (e) => problems.push("pageerror " + e.message));
   p.on("response", (r) => r.status() >= 500 && problems.push(`${r.status()} ${r.url()}`));
@@ -92,6 +93,7 @@ for (const size of (process.env.SIZES || "desktop,tablet,phone").split(",")) {
     await until(p, "Listen", 60000); const id = (await text(p)).match(/AW-[A-F0-9]{10}/)[0];
     await noSideways(p, "report-result", problems);
     const o = await browser.createBrowserContext(), q = await o.newPage(); await q.setViewport({ width: SIZES[size][0], height: SIZES[size][1] });
+    if (process.env.PASS) await q.goto(`${BASE}/judge/${process.env.PASS}`, { waitUntil: "domcontentloaded" });
     q.on("pageerror", (e) => problems.push("officer pageerror " + e.message)); q.on("response", (r) => r.status() >= 500 && problems.push(`officer ${r.status()} ${r.url()}`));
     await q.goto(BASE + "/login?as=officer", { waitUntil: "networkidle2" }); await click(q, "demo officer"); await q.waitForSelector(".matrix", { timeout: 30000 });
     await q.type(".queue-search", id);

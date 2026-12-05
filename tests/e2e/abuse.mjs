@@ -46,6 +46,12 @@ await expect("unknown login", 401, "/api/auth", j({ action: "login", role: "citi
 }
 await expect("garbage google credential", [400, 401], "/api/auth", j({ action: "google", role: "officer", credential: "aaa.bbb.ccc" }));
 await expect("malformed json", [400, 401], "/api/auth", j("{not json"));
+const gate = await (await fetch(BASE + "/api/auth")).json();
+if (gate.gated) {
+  await expect("demo officer without a pass", 403, "/api/auth", j({ action: "demo", role: "officer" }, me));
+  await expect("wrong access code", [401, 429], "/api/pass", j({ code: "guess" }));
+  await expect("forged pass cookie cannot open the demo", 403, "/api/auth", j({ action: "demo", role: "officer" }, { ...me, cookie: "awaaz_pass=9999999999999.forged" }));
+}
 const demo = await expect("demo citizen session", 200, "/api/auth", j({ action: "demo", role: "citizen" }, me));
 const citizen = { cookie: (demo.headers.get("set-cookie") || "").split(";")[0], ...me };
 if (!/HttpOnly/.test(demo.headers.get("set-cookie") || "")) { fail++; console.log("FAIL  cookie not HttpOnly"); }

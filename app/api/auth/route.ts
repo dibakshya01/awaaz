@@ -1,3 +1,4 @@
+import { hasPass } from "@/lib/pass";
 import { readJson } from "@/lib/form";
 import { googleLogin, login, register } from "@/lib/accounts";
 import { deviceHash, session } from "@/lib/auth";
@@ -9,7 +10,7 @@ import { HttpError } from "@/lib/store";
 export const dynamic = "force-dynamic";
 const view = (s: Omit<Session, "exp"> | null) => (s ? { role: s.role, name: s.name, org: s.org, demo: s.account === "demo" } : null);
 
-export const GET = (req: Request) => json({ user: view(session(req)), demoOfficer: config.showDemoPasscode, googleClientId: config.googleClientId || null });
+export const GET = (req: Request) => json({ user: view(session(req)), demoOfficer: config.showDemoPasscode && hasPass(req), pass: !!config.judgePass && hasPass(req), gated: !!config.judgePass, googleClientId: config.googleClientId || null });
 
 export async function POST(req: Request) {
   try {
@@ -24,7 +25,7 @@ export async function POST(req: Request) {
     else if (action === "login") who = await login(role, s("email"), s("password"));
     else if (action === "google") who = await googleLogin(role, s("credential"), device);
     else if (action === "demo") {
-      if (role === "officer" && !config.showDemoPasscode) throw new HttpError(403, "Demo officer access is switched off");
+      if (role === "officer" && !(config.showDemoPasscode && hasPass(req))) throw new HttpError(403, "The demo Control Room needs the reviewer access link or code");
       who = { role, account: "demo", citizen: role === "citizen" ? deviceHash(req) : "", name: role === "officer" ? "Demo officer" : "Demo citizen", org: role === "officer" ? "Pilot municipality (demo)" : "" };
     } else throw new HttpError(400, "Unknown action");
     const ttl = who.account === "demo" ? 2 * 3600 : TTL_S;

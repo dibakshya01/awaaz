@@ -26,7 +26,10 @@ export default function Home() {
   const { lang } = useLang();
   const [s, set] = useState<{ voices: number; sample: number; liveReplyMs: number | null; costPerReportUsd: number | null } | null>(null);
   useEffect(() => { fetch("/api/stats").then((r) => (r.ok ? r.json() : null)).then(set).catch(() => {}); }, []);
+  const [reviewer, setReviewer] = useState(false);
+  useEffect(() => { fetch("/api/auth").then((r) => r.json()).then((a) => setReviewer(!!a.pass)).catch(() => {}); }, []);
   return (<div className="landing">
+    {reviewer && <div className="card reviewer" role="status"><b>Reviewer access is on.</b><span>Try both sides:</span><Link className="btn primary" href="/report">Report as a resident</Link><Link className="btn" href="/login?as=officer">Open the demo Control Room</Link></div>}
     <section className="hero2">
       <div className="hero-copy">
         <p className="eyebrow">Voice-first grievance resolution for cities and the people in them</p>

@@ -47,13 +47,13 @@ export function systemInstruction(role: Role, languageHint: string) {
     : `${common} You are talking to a citizen with no login. To file a report collect what, where, ward and how serious (1 to 5), read it back, and only then call file_report. Then tell them the ticket id slowly, the department and the deadline. Help information comes from a sample pilot corpus; say so if asked how official it is. Citizens cannot close tickets. When a department marks a ticket closed, the citizen has 48 hours to object, after which it closes automatically. In danger to life, tell them to call 112.`;
 }
 
-export async function runTool(role: Role, name: string, a: Record<string, unknown>, me: string, demo = false): Promise<unknown> {
+export async function runTool(role: Role, name: string, a: Record<string, unknown>, me: string, demo = false, reviewer = false): Promise<unknown> {
   if (!declarations[role].some((d) => d.name === name)) throw new HttpError(403, "Tool not available");
   const str = (k: string) => String(a[k] ?? "").slice(0, 800);
   const id = () => str("ticket_id").trim().toUpperCase();
   switch (name) {
     case "file_report": {
-      if (!(await takeDailySlot("report"))) throw new HttpError(429, "Daily demo limit reached");
+      if (!(await takeDailySlot("report", reviewer))) throw new HttpError(429, "Daily demo limit reached");
       const r = await intake({ citizenHash: me, note: str("description"), ward: str("ward"), severity: Math.round(Number(a.severity)), channel: "live_agent" });
       return { ticket_id: r.ticket.id, status: r.ticket.status, department: r.ticket.department, due_by: r.ticket.slaDueAt.slice(0, 10), priority_score: r.priorityScore, other_people_affected: Math.max(0, r.frequency - 1) };
     }
@@ -74,7 +74,7 @@ export async function runTool(role: Role, name: string, a: Record<string, unknow
     }
     case "open_campaigns":
       return (await listCampaigns()).filter((c) => c.status === "live").slice(0, 5).map((c) => ({ campaign_id: c.id, title: c.title, ward: c.ward, questions: c.questions }));
-    case "answer_campaign": { if (!(await takeDailySlot("campaign"))) throw new HttpError(429, "Daily demo limit reached"); const r = await respond(str("campaign_id"), { citizenHash: me, ward: str("ward"), text: str("answer") }); return { recorded: true, understood_as: r.summary }; }
+    case "answer_campaign": { if (!(await takeDailySlot("campaign", reviewer))) throw new HttpError(429, "Daily demo limit reached"); const r = await respond(str("campaign_id"), { citizenHash: me, ward: str("ward"), text: str("answer") }); return { recorded: true, understood_as: r.summary }; }
     case "ticket_details": {
       const t = await getTicket(id());
       if (!t) throw new HttpError(404, "Ticket not found");
@@ -82,7 +82,7 @@ export async function runTool(role: Role, name: string, a: Record<string, unknow
     }
     case "move_ticket": { const r = await officerTransition(id(), str("to") as TicketState, { note: str("note"), by: demo ? "demo officer (voice)" : "officer (voice)", demo }); return { ticket_id: r.ticket.id, status: r.ticket.status, citizen_told: r.update?.message, delivery: r.update?.delivery }; }
     case "operations_metrics": return summarise((await listMetrics()).filter((m) => !m.synthetic));
-    case "start_campaign": { if (!(await takeDailySlot("officer"))) throw new HttpError(429, "Daily demo limit reached"); const c = await createCampaign({ title: str("title"), goal: str("goal"), ward: str("ward"), demo }); return { campaign_id: c.id, question: c.questions.en }; }
+    case "start_campaign": { if (!(await takeDailySlot("officer", reviewer))) throw new HttpError(429, "Daily demo limit reached"); const c = await createCampaign({ title: str("title"), goal: str("goal"), ward: str("ward"), demo }); return { campaign_id: c.id, question: c.questions.en }; }
     case "campaign_results": {
       if (!a.campaign_id) return (await listCampaigns()).slice(0, 8).map((c) => ({ campaign_id: c.id, title: c.title, voices: c.responseCount, status: c.status }));
       const sy = await synthesise(str("campaign_id").toUpperCase());

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { checkPasscode } from "@/lib/auth";
 import { hashPassword, issueSession, readSession, verifyPassword } from "@/lib/session";
 import { centre, cluster } from "@/lib/campaigns";
@@ -79,6 +79,21 @@ describe("uploads", () => {
   it("trusts bytes, not the claimed type", () => {
     expect(imageType(Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0]))).toBe("image/jpeg");
     expect(imageType(Buffer.from("<html><script>alert(1)</script>"))).toBeNull();
+  });
+});
+
+describe("reviewer pass", () => {
+  it("is honoured only when signed and in date", async () => {
+    process.env.JUDGE_PASS = "open-sesame";
+    vi.resetModules();
+    const { passCookie, hasPass, PASS_UNTIL } = await import("@/lib/pass");
+    const cookie = passCookie("s", now).split(";")[0];
+    const req = (c: string) => new Request("https://x/", { headers: { cookie: c } });
+    expect(hasPass(req(cookie), "s", now)).toBe(true);
+    expect(hasPass(req(cookie), "other", now)).toBe(false);
+    expect(hasPass(req(cookie), "s", PASS_UNTIL + 1)).toBe(false);
+    expect(hasPass(req(""), "s", now)).toBe(false);
+    delete process.env.JUDGE_PASS;
   });
 });
 

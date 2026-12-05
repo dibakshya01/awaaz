@@ -1,9 +1,10 @@
+import { spend } from "@/lib/meter";
 import { citizenHash } from "@/lib/auth";
 import { field, file, readForm } from "@/lib/form";
 import { fail, rateLimit, sameOrigin } from "@/lib/http";
 import { intake, type IntakeEvent } from "@/lib/intake";
 import { validEmail } from "@/lib/notify";
-import { HttpError, takeDailySlot } from "@/lib/store";
+import { HttpError } from "@/lib/store";
 import { WARDS } from "@/lib/taxonomy";
 
 export const runtime = "nodejs";
@@ -26,7 +27,7 @@ export async function POST(req: Request) {
     };
     if ((input.ward && !WARDS.includes(input.ward)) || !(input.severity >= 1 && input.severity <= 5)) throw new HttpError(400, input.severity >= 1 && input.severity <= 5 ? "Choose a ward" : "Severity must be 1 to 5");
     rateLimit(req, "grievance-day", 60, 86_400_000);
-    if (!(await takeDailySlot("report"))) throw new HttpError(429, "The demo has reached today's limit");
+    await spend(req, "report");
     const enc = new TextEncoder();
     const stream = new ReadableStream({
       async start(ctrl) {

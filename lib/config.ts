@@ -19,6 +19,8 @@ export const config = {
   officerEmails: (process.env.OFFICER_EMAILS || "").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean),
   emailAllow: (process.env.EMAIL_ALLOWLIST || "").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean),
   emailOpen: process.env.EMAIL_OPEN === "true",
+  /** Access code for reviewers. When unset, nobody is gated. */
+  judgePass: (process.env.JUDGE_PASS || "").trim().toLowerCase(),
   leadInbox: (process.env.LEAD_INBOX || "").trim(),
   showDemoPasscode: process.env.SHOW_DEMO_PASSCODE === "true",
   resendKey: (process.env.RESEND_API_KEY || "").trim(),

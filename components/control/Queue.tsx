@@ -8,11 +8,18 @@ import { label, WARDS } from "@/lib/taxonomy";
 export default function Queue({ d, reload }: { d: any; reload: () => void }) {
   const [ward, setWard] = useState(""), [state, setState] = useState("open"), [sel, setSel] = useState(""), [q, setQ] = useState("");
   const needle = q.trim().toLowerCase();
-  const rows = d.queue.filter((t: any) => needle ? `${t.id} ${t.summary} ${t.subCategory.replace(/_/g, " ")} ${t.ward}`.toLowerCase().includes(needle) : (!ward || t.ward === ward) && (state === "all" || (state === "open" ? !["Resolved", "Closed"].includes(t.status) : t.status === state)));
+  const [found, setFound] = useState<{ rows: any[]; total: number } | null>(null);
+  const filtering = !!needle || !!ward || state !== "open";
+  useEffect(() => {
+    if (!filtering) { setFound(null); return; }
+    const wait = setTimeout(() => api<any>(`/api/tickets?${new URLSearchParams({ q: needle, ward, state })}`).then(setFound).catch(() => setFound(null)), 250);
+    return () => clearTimeout(wait);
+  }, [needle, ward, state, filtering, d.totals.total, d.totals.open]);
+  const rows = found ? found.rows : d.queue.filter((t: any) => needle ? `${t.id} ${t.summary} ${t.subCategory.replace(/_/g, " ")} ${t.ward}`.toLowerCase().includes(needle) : (!ward || t.ward === ward) && (state === "all" || (state === "open" ? !["Resolved", "Closed"].includes(t.status) : t.status === state)));
   const wanted = /^aw-[a-f0-9]{10}$/.test(needle) ? needle.toUpperCase() : "";
   useEffect(() => { if (!sel && rows[0]) setSel(rows[0].id); }, [sel, rows]);
   useEffect(() => { if (wanted) setSel(wanted); }, [wanted]);
-  const t = d.queue.find((x: any) => x.id === sel) || (sel ? { id: sel, updatedAt: "" } : rows[0]);
+  const t = rows.find((x: any) => x.id === sel) || d.queue.find((x: any) => x.id === sel) || (sel ? { id: sel, updatedAt: "" } : rows[0]);
   const groups: Record<string, any[]> = {};
   for (const x of d.queue) if (x.frequency > 0 && (!ward || x.ward === ward)) (groups[x.clusterKey] ||= []).push(x);
   const bubbles = Object.values(groups).map((g) => ({ top: g[0], severity: g.reduce((a, x) => a + x.severity, 0) / g.length })).sort((a, b) => b.top.frequency - a.top.frequency);
@@ -28,7 +35,7 @@ export default function Queue({ d, reload }: { d: any; reload: () => void }) {
       </div>
       <input className="queue-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by ticket id or words" aria-label="Search tickets" />
       <div className="row"><select value={ward} onChange={(e) => setWard(e.target.value)}><option value="">All wards</option>{WARDS.map((w) => <option key={w}>{w}</option>)}</select>
-        <select value={state} onChange={(e) => setState(e.target.value)}><option value="open">Open</option><option value="all">All</option><option value="Resolved">In objection window</option><option value="Closed">Closed</option></select><span className="muted small">{rows.length} tickets</span></div>
+        <select value={state} onChange={(e) => setState(e.target.value)}><option value="open">Open</option><option value="all">All</option><option value="Resolved">In objection window</option><option value="Closed">Closed</option></select><span className="muted small">{found ? found.total : rows.length} tickets</span></div>
       <div className="queue">{rows.slice(0, 80).map((x: any) => <button key={x.id} className={`card issue ${t?.id === x.id ? "sel" : ""}`} onClick={() => setSel(x.id)}>
         <span className={`score s${x.severity}`}>{x.priorityScore || "–"}</span>
         <span className="grow"><b>{label(x.subCategory)} · {x.ward}</b><span className="clip">{x.summary}</span><span className="muted small">{x.id} · {x.department} · {ago(x.createdAt)}{(x.seed || x.synthetic) && " · sample data"}</span></span>

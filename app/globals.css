@@ -128,3 +128,5 @@ blockquote{margin:10px 0;padding:2px 16px;border-left:2px solid var(--action);co
 }
 @media(max-width:520px){.two{grid-template-columns:1fr}.checker{flex-direction:column}.proof b{font-size:26px}.proof div{padding:20px 12px}.timeline{grid-template-columns:repeat(2,1fr)}.landing .grid{grid-template-columns:1fr}.hero2 .row .btn{width:100%}.mapwrap{padding:12px}.top .actions .btn.sm{padding:0 12px}.brand span:not(.wave){display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+.reviewer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px auto 0; justify-content: center; }

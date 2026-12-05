@@ -1,3 +1,4 @@
+import { hasPass } from "@/lib/pass";
 import { citizenHash, isDemo, requireOfficer } from "@/lib/auth";
 import { fail, json, rateLimit } from "@/lib/http";
 import { requireInternal } from "@/lib/internal";
@@ -11,7 +12,7 @@ export async function POST(req: Request) {
     if (role === "officer") requireOfficer(req);
     const me = role === "officer" ? "officer" : citizenHash(req);
     rateLimit(req, "live-tool", 30);
-    try { return json({ result: await runTool(role === "officer" ? "officer" : "citizen", name, args || {}, me, isDemo(req)) }); }
+    try { return json({ result: await runTool(role === "officer" ? "officer" : "citizen", name, args || {}, me, isDemo(req), hasPass(req)) }); }
     catch (e) { if (e instanceof HttpError) return json({ result: { error: e.message } }); throw e; }
   } catch (e) { return fail(e); }
 }
