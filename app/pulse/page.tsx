@@ -19,7 +19,7 @@ export default function Pulse() {
     <div className="between"><h2>{t("pulse", lang)}</h2><select value={ward} onChange={(e) => setWard(e.target.value)}><option value="">All wards</option>{WARDS.map((w) => <option key={w}>{w}</option>)}</select></div>
     {err && <p className="err">{err}</p>}
     {!d ? <p className="muted">Loading…</p> : <>
-      <div className="stats"><div className="card"><b>{d.totals.open}</b><span>open</span></div><div className="card"><b>{d.totals.resolved}</b><span>resolved</span></div><div className="card"><b>{d.totals.total}</b><span>voices heard</span></div></div>
+      <div className="stats"><div className="card"><b>{d.totals.open}</b><span>open</span></div><div className="card"><b>{d.totals.resolved}</b><span>closed</span></div><div className="card"><b>{d.totals.total}</b><span>voices heard</span></div></div>
       <h3>{t("mine", lang)}</h3>
       {!d.mine.length && <p className="muted"><Link href="/report">{t("report", lang)} →</Link></p>}
       {d.mine.map((m: any) => <div key={m.id} className="card result">

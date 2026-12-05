@@ -73,7 +73,7 @@ function Detail({ t, reload }: { t: any; reload: () => void }) {
       <label className="field">Note to citizen<input value={note} maxLength={400} onChange={(e) => setNote(e.target.value)} /></label>
       {t.status === "InProgress" && <label className="field">Resolution photo (Gemini checks it)<input type="file" accept="image/*" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { try { setAfter(await shrinkImage(f)); } catch (x) { setMsg((x as Error).message); } } }} /></label>}
       <div className="row">{TRANSITIONS[t.status as keyof typeof TRANSITIONS].filter((x) => x !== "Closed").map((s) => <button key={s} className="btn primary" disabled={busy} onClick={() => move(s)}>{busy ? "…" : s === "InProgress" && t.status === "Resolved" ? "Reopen" : s === "Resolved" ? "Mark closed" : `Mark ${STATE_LABEL[s].toLowerCase()}`}</button>)}</div>
-      {blocked && <div className="verdict not_fixed"><p>Gemini does not think this is fixed: {blocked.reason}</p><button className="btn" onClick={() => move("Resolved", true)}>Override and resolve (recorded)</button></div>}
+      {blocked && <div className="verdict not_fixed"><p>Gemini does not think this is fixed: {blocked.reason}</p><button className="btn" onClick={() => move("Resolved", true)}>Override and close (recorded)</button></div>}
     </div>}
     {msg && <p className="muted">{msg}</p>}
   </aside>);
