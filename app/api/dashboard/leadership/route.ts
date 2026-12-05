@@ -6,6 +6,7 @@ import { summarise } from "@/lib/stats";
 import { listMetrics, listTickets } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
+const ALERT_DAYS = 21;
 
 /** The highest priorities plus everything recently filed or touched, so a new low-priority report is never hidden. */
 function visible<T extends { id: string; createdAt: string; updatedAt: string }>(ranked: T[]) {
@@ -17,10 +18,11 @@ export async function GET(req: Request) {
     requireOfficer(req);
     const [tickets, metrics] = await Promise.all([listTickets(), listMetrics()]);
     const ranked = rank(tickets);
-    const day = Date.now() - 86_400_000;
+    // A pilot ward files a handful a day at most, so "emerging" looks back three weeks, and the chip says so.
+    const since = Date.now() - ALERT_DAYS * 86_400_000;
     const byCluster = new Map<string, typeof ranked>();
     for (const t of ranked) if (isOpen(t)) byCluster.set(t.clusterKey, [...(byCluster.get(t.clusterKey) || []), t]);
-    const alerts = [...byCluster.values()].map((g) => ({ g, fresh: g.filter((t) => Date.parse(t.createdAt) > day).length }))
+    const alerts = [...byCluster.values()].map((g) => ({ g, fresh: g.filter((t) => Date.parse(t.createdAt) > since).length }))
       .filter((x) => x.fresh >= 3 || x.g.some((t) => t.emergency))
       .map((x) => ({ ticketId: x.g[0].id, type: x.g[0].type, subCategory: x.g[0].subCategory, ward: x.g[0].ward, fresh: x.fresh, open: x.g.length, emergency: x.g.some((t) => t.emergency) }))
       .sort((a, b) => Number(b.emergency) - Number(a.emergency) || b.fresh - a.fresh).slice(0, 5);
