@@ -4,6 +4,8 @@ Voice-first municipal grievance resolution on Google Gemini. A citizen speaks (E
 
 Team **Zero Trust on the rocks** · Build with Google Gemini · Open Innovation: Real-World Voice AI.
 
+**Demo video:** https://youtu.be/gE8Vxz1IDeo (recorded before the latest screens)
+
 **Live:** https://awaaz-912923310481.asia-south1.run.app · Reviewers: use the access link in the submission to open the demo Control Room.
 
 ## What it is
@@ -17,7 +19,25 @@ A software-as-a-service front door for municipal bodies, free for citizens, that
 
 ## Two sides, kept apart
 
-Residents get four large choices (report, talk, ward pulse, the city's questions) that become tabs. The city gets its own Control Room tabs: queue, knowledge base, voice campaigns, voice command and metrics. Each screen has a named voice agent with a drawn avatar. The report screen records with auto-stop, asks aloud for anything missing instead of rejecting it, accepts a photo or one frame of a short video, can use your location, and links to Google Maps and Google Calendar. The knowledge base ships with invented sample documents that officers can search, add to and amend by voice, with a confirm tap.
+| Resident side | City side |
+|---|---|
+| ![Four resident choices](docs/resident-tiles.jpg) | ![Control Room queue](docs/city-queue-neel.jpg) |
+| ![The report screen asks for a missing ward](docs/asha-asks-ward.jpg) | ![Knowledge base](docs/knowledge-base-ila.jpg) |
+
+**Residents** (`/citizen`) get four large choices that become tabs: report, talk, ward pulse and the city's questions. **The city** (`/control`) gets its own tabs: queue, knowledge base, voice campaigns, voice command and metrics. Residents never see the city's navigation; an officer can switch to the resident view and back.
+
+**Reporting that talks back.** The microphone opens a listening sheet that stops when you pause, and Send sits beside it. If the ward is missing, the problem is unclear or it is really a question, the app says so aloud (prepared clips in `public/prompts`) and asks for what it needs; nothing is filed and the open allowance is not spent. Add a photo, or a short video from which one frame is sent. Use your location (or a photo's GPS) to suggest the ward and see it on Google Maps; add the deadline to Google Calendar; share on WhatsApp.
+
+**A voice on every screen**, each with a name, a focus and a drawn avatar (`lib/personas.ts`):
+
+| Residents | | City | |
+|---|---|---|---|
+| Asha | takes down your problem | Neel | dispatch desk |
+| Ravi | answers questions, books visits | Ila | policies and processes |
+| Meera | your ward and your reports | Tara | city questions and themes |
+| Kabir | records your view | Aman, Dev | commands; speed and cost |
+
+**City knowledge base.** Invented sample policies, processes and circulars that officers can search, add to and amend by hand or by voice (a person taps Confirm). New wording passes content screening.
 
 ## Voice in every direction
 
@@ -37,7 +57,7 @@ Browser (Next.js)
   │                            Model Armor ► Gemini (asia-south1) ► Sensitive Data Protection
   │                            ► Firestore ► ADK routing agent ► ADK reply agent ► callback
   └─ WebSocket /ws/live ────► Live bridge ◄─► Gemini Live (asia-south1) ─► server-side tools
-Firestore: tickets, grievances, campaigns, metrics, notifications · private Cloud Storage: media
+Firestore: tickets, grievances, campaigns, knowledge, metrics, notifications · private Cloud Storage: media
 ```
 
 - **Tail latency:** if the Mumbai endpoint has not started answering a report within 3.5 s, a backup request goes to the global endpoint and the faster one wins.
@@ -67,7 +87,7 @@ Sensitive Data Protection redacts text before it is stored (fails closed). Model
 
 ## Honest limits
 
-Google sign-in works for listed test users (the consent screen is in testing mode). Email callbacks go through Resend to approved inboxes, or through a configured mailbox (`SMTP_USER`, `SMTP_PASSWORD`), which also reaches reviewers at the address they enter, within a daily cap. Everyone else sees and hears updates in the app. Prototype: sample wards, sample help corpus, sample petition contacts and illustrative pricing and scenarios. Replayed records are labelled synthetic. Anyone holding the reviewer pass can see redacted transcripts and report photos in the demo Control Room and move tickets forward. Rate limits are per instance. Petitions are not delivered to any authority. Phone and WhatsApp ingestion, BigQuery analytics, email verification and a full role hierarchy are roadmap.
+Google sign-in works for listed test users (the consent screen is in testing mode). Email callbacks go through Resend to approved inboxes, or through a configured mailbox (`SMTP_USER`, `SMTP_PASSWORD`), which also reaches reviewers at the address they enter, within a daily cap. Everyone else sees and hears updates in the app. Prototype: sample wards, sample help corpus and knowledge documents, one frame (not the whole clip) from a video, Google Maps as an embedded view, sample petition contacts and illustrative pricing and scenarios. Replayed records are labelled synthetic. Anyone holding the reviewer pass can see redacted transcripts and report photos in the demo Control Room and move tickets forward. Rate limits are per instance. Petitions are not delivered to any authority. Phone and WhatsApp ingestion, BigQuery analytics, email verification and a full role hierarchy are roadmap.
 
 ## Open demo and reviewer access
 
