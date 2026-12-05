@@ -16,6 +16,8 @@ export interface IntakeInput {
   languageHint?: string;
   note?: string;
   email?: string;
+  /** Filed under the reviewer pass. */
+  reviewer?: boolean;
   geo?: { lat: number; lng: number };
   audio?: { data: Buffer; mime: string };
   image?: { data: Buffer; mime: string };
@@ -91,7 +93,7 @@ export async function intake(input: IntakeInput, emit: (e: IntakeEvent) => void 
   batch.set(db().collection("tickets").doc(ticketId), ticket);
   await batch.commit();
   ticketsChanged();
-  await after("contact", async () => { if (input.email) await saveContact(ticketId, input.email); });
+  await after("contact", async () => { if (input.email) await saveContact(ticketId, input.email, input.reviewer); });
   await after("metric", async () => { await metric(ticketId); });
 
   let frequency = 1;

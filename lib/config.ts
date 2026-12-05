@@ -23,6 +23,11 @@ export const config = {
   judgePass: (process.env.JUDGE_PASS || "").trim().toLowerCase(),
   leadInbox: (process.env.LEAD_INBOX || "").trim(),
   showDemoPasscode: process.env.SHOW_DEMO_PASSCODE === "true",
+  /** A mailbox with an app password. When set it is used instead of Resend and can reach reviewers at their own address. */
+  smtpUser: (process.env.SMTP_USER || "").trim(),
+  smtpPassword: (process.env.SMTP_PASSWORD || "").replace(/\s/g, ""),
+  smtpHost: process.env.SMTP_HOST || "smtp.gmail.com",
+  smtpPort: Number(process.env.SMTP_PORT || 465),
   resendKey: (process.env.RESEND_API_KEY || "").trim(),
   emailFrom: process.env.EMAIL_FROM || "Awaaz <onboarding@resend.dev>",
   publicUrl: process.env.PUBLIC_URL || "",

@@ -11,6 +11,8 @@ import { label, WARDS } from "@/lib/taxonomy";
 export default function Report() {
   const { lang } = useLang();
   const [audio, setAudio] = useState<Blob | null>(null), [photo, setPhoto] = useState<Blob | null>(null), [preview, setPreview] = useState("");
+  const [emailsYou, setEmailsYou] = useState(false);
+  useEffect(() => { fetch("/api/auth").then((r) => r.json()).then((a) => setEmailsYou(!!a.emailsYou)).catch(() => {}); }, []);
   const [severity, setSeverity] = useState(3), [ward, setWard] = useState(""), [email, setEmail] = useState(""), [note, setNote] = useState("");
   const [geo, setGeo] = useState<{ lat: number; lng: number } | null>(null);
   const [busy, setBusy] = useState(false), [err, setErr] = useState(""), [round, setRound] = useState(0);
@@ -64,7 +66,7 @@ export default function Report() {
       </fieldset>
       <div className="two">
         <label className="field">{t("ward", lang)}<select value={ward} onChange={(e) => setWard(e.target.value)}><option value="">Hear it from my voice</option>{WARDS.map((w) => <option key={w}>{w}</option>)}</select></label>
-        <label className="field">{t("email", lang)}<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /><span className="muted small">Pilot: email reaches approved test inboxes; everyone sees updates here.</span></label>
+        <label className="field">{t("email", lang)}<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /><span className="muted small">{emailsYou ? "Reviewer access: updates for this report are emailed to this address." : "Pilot: email reaches approved test inboxes; everyone sees updates here."}</span></label>
       </div>
       <button type="button" className="chip" onClick={() => navigator.geolocation?.getCurrentPosition((p) => setGeo({ lat: p.coords.latitude, lng: p.coords.longitude }), () => setErr("Location not shared. The ward is enough."))}>{geo ? `📍 ${geo.lat.toFixed(4)}, ${geo.lng.toFixed(4)}` : "📍 Add location"}</button>
       <p className="muted small">{t("consent", lang)}</p>

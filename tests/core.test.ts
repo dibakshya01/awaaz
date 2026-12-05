@@ -97,6 +97,22 @@ describe("reviewer pass", () => {
   });
 });
 
+describe("who may be emailed", () => {
+  it("reaches strangers only for reviewers, and only with our own mailbox", async () => {
+    vi.resetModules();
+    process.env.EMAIL_ALLOWLIST = "me@example.com";
+    let m = await import("@/lib/mailer");
+    expect(m.mayEmail("ME@example.com", false)).toBe(true);
+    expect(m.mayEmail("other@example.com", true)).toBe(false);
+    vi.resetModules();
+    process.env.SMTP_USER = "box@example.com"; process.env.SMTP_PASSWORD = "abcd efgh";
+    m = await import("@/lib/mailer");
+    expect(m.mayEmail("other@example.com", true)).toBe(true);
+    expect(m.mayEmail("other@example.com", false)).toBe(false);
+    delete process.env.EMAIL_ALLOWLIST; delete process.env.SMTP_USER; delete process.env.SMTP_PASSWORD;
+  });
+});
+
 describe("privacy backstop", () => {
   it("removes phone numbers in Latin and Devanagari digits, emails and Aadhaar-like ids", () => {
     expect(localRedact("call 98300 12345 or a.b@x.in")).toBe("call [PHONE_NUMBER] or [EMAIL_ADDRESS]");

@@ -63,7 +63,7 @@ Sensitive Data Protection redacts text before it is stored (fails closed). Model
 
 ## Honest limits
 
-Google sign-in works for listed test users (the consent screen is in testing mode). Email callbacks are sent through Resend; with no verified sending domain, the pilot mails approved inboxes only, and everyone else sees and hears updates in the app. Prototype: sample wards, sample help corpus, sample petition contacts and illustrative pricing and scenarios. Replayed records are labelled synthetic. Anyone holding the reviewer pass can see redacted transcripts and report photos in the demo Control Room and move tickets forward. Rate limits are per instance. Petitions are not delivered to any authority. Phone and WhatsApp ingestion, BigQuery analytics, email verification and a full role hierarchy are roadmap.
+Google sign-in works for listed test users (the consent screen is in testing mode). Email callbacks go through Resend to approved inboxes, or through a configured mailbox (`SMTP_USER`, `SMTP_PASSWORD`), which also reaches reviewers at the address they enter, within a daily cap. Everyone else sees and hears updates in the app. Prototype: sample wards, sample help corpus, sample petition contacts and illustrative pricing and scenarios. Replayed records are labelled synthetic. Anyone holding the reviewer pass can see redacted transcripts and report photos in the demo Control Room and move tickets forward. Rate limits are per instance. Petitions are not delivered to any authority. Phone and WhatsApp ingestion, BigQuery analytics, email verification and a full role hierarchy are roadmap.
 
 ## Open demo and reviewer access
 

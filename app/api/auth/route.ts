@@ -1,3 +1,4 @@
+import { smtpOn } from "@/lib/mailer";
 import { hasPass } from "@/lib/pass";
 import { readJson } from "@/lib/form";
 import { googleLogin, login, register } from "@/lib/accounts";
@@ -10,7 +11,7 @@ import { HttpError } from "@/lib/store";
 export const dynamic = "force-dynamic";
 const view = (s: Omit<Session, "exp"> | null) => (s ? { role: s.role, name: s.name, org: s.org, demo: s.account === "demo" } : null);
 
-export const GET = (req: Request) => json({ user: view(session(req)), demoOfficer: config.showDemoPasscode && hasPass(req), pass: !!config.judgePass && hasPass(req), gated: !!config.judgePass, googleClientId: config.googleClientId || null });
+export const GET = (req: Request) => json({ user: view(session(req)), demoOfficer: config.showDemoPasscode && hasPass(req), pass: !!config.judgePass && hasPass(req), gated: !!config.judgePass, emailsYou: !!config.judgePass && hasPass(req) && smtpOn(), googleClientId: config.googleClientId || null });
 
 export async function POST(req: Request) {
   try {

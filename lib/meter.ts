@@ -3,7 +3,7 @@ import { rateLimit } from "./http";
 import { hasPass } from "./pass";
 import { HttpError, takeDailySlot, type Budget } from "./store";
 
-const PER_VISITOR: Record<Budget, number> = { report: 4, live: 2, campaign: 4, officer: 2, speech: 12 };
+const PER_VISITOR: Record<Budget, number> = { report: 4, live: 2, campaign: 4, officer: 2, speech: 12, mail: 2 };
 const FULL = "You have used today's open demo allowance. Reviewers: open the access link from our submission, or enter the access code on the login page.";
 
 export async function spend(req: Request, budget: Budget) {
