@@ -11,7 +11,7 @@ Team **Zero Trust on the rocks** · Build with Google Gemini · Open Innovation:
 A software-as-a-service front door for municipal bodies, free for citizens, that installs to a phone's home screen.
 
 - **Landing page** with a live illustration, measured headline numbers, plans, brochure, light and dark themes.
-- **Log in as a citizen or a municipal organisation** (email and password; Google sign-in when a client ID is set). Reporting never needs a login.
+- **Log in as a citizen or a municipal organisation** (email and password, or Google for listed test users). Reporting never needs a login.
 - **Is Awaaz in your area?** An animated dotted world map. New areas get a free-demo request form (officials) or an automatically created petition with sample contacts (citizens).
 - **The loop:** voice or photo report → Gemini understanding → agent routing → officer action → photo check → spoken update → the citizen confirms or reopens.
 
@@ -45,14 +45,17 @@ Firestore: tickets, grievances, campaigns, metrics, notifications · private Clo
 - **Agents (ADK):** the routing agent calls `lookup_similar_reports`, `assign_department`, `set_sla`, `request_support`, `escalate_emergency`; every call is stored on the ticket. A rule-based floor keeps tickets owned if the agent fails.
 - **Metrics:** generation and live-voice calls record latency, time to classification, tokens by modality, cost at list price, model and region (embedding calls are not metered). p50/p95 and per-call detail are on the Control Room, with synthetic replay traffic reported separately.
 
-## Measured on the prototype (5–6 Dec 2026)
+## Measured on the prototype (5 Dec 2026)
 
 | | |
 |---|---|
-| Live voice reply, median | about 0.45 s for typed turns, about 0.8–1.0 s for spoken turns |
-| Time to classification | about 1.2–2.5 s (target 1.5 s; photo reports are the slower end) |
-| Model cost to understand one report | about $0.001 |
+| Time to classification, spoken report | median 1.0 s over 12 test reports (target 1.5 s) |
+| End to end, spoken report to understood | median 1.7 s, slowest 2.3 s in that batch |
+| Live voice reply | median about 0.8 s across test turns |
+| Model cost to understand one spoken report | about $0.001 at list price |
 | Scale replay | 500 synthetic voice notes in five languages, no failures, 6 concurrent |
+
+Small samples on a prototype. Cold or throttled calls have taken 5 to 15 s, which is why a slow call is hedged with a backup request. The browser microphone path is verified with a simulated microphone; real phones are still being tested.
 
 ## Governance
 
@@ -60,7 +63,7 @@ Sensitive Data Protection redacts text before it is stored (fails closed). Model
 
 ## Honest limits
 
-Prototype: sample wards, sample help corpus, sample petition contacts and illustrative pricing and scenarios. Replayed records are labelled synthetic. The demo officer button exists so reviewers can see the Control Room, which means any visitor can see redacted transcripts and report photos and move tickets forward. Rate limits are per instance. Petitions are not delivered to any authority. Phone and WhatsApp ingestion, BigQuery analytics, email verification and a full role hierarchy are roadmap.
+Google sign-in works for listed test users (the consent screen is in testing mode). Email callbacks need a Resend key. Prototype: sample wards, sample help corpus, sample petition contacts and illustrative pricing and scenarios. Replayed records are labelled synthetic. The demo officer button exists so reviewers can see the Control Room, which means any visitor can see redacted transcripts and report photos and move tickets forward. Rate limits are per instance. Petitions are not delivered to any authority. Phone and WhatsApp ingestion, BigQuery analytics, email verification and a full role hierarchy are roadmap.
 
 ## Run it
 

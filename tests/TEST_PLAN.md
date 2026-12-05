@@ -82,6 +82,8 @@ The browser and abuse suites call real Google Cloud services and create records 
 | 5 | Independent adversarial correctness review | 15 findings. Fixed: officer could close tickets, latency figure distorted by noise, stale repair photo after reopen, ticket panel jumping, duplicate tickets after late failures, callback failure hiding a transition, microphone left open, spoken ward ignored, priority double counting, mixed cost definitions, stale audio, demo logout losing reports, overstated claims. Open: Control Room filters cover the top and recent tickets (exact ticket id always works) |
 | 6 | Live deployment (5 Dec) | 36 of 36 hostile checks (password cases run only locally); 13 of 15 browser flows; live citizen voice call and the officer Confirm step verified. The two misses, and one on a rerun, were the demo-request form answering 429: its limit of 4 requests per 10 minutes per address, confirmed in the logs. The same flow passes on desktop and locally at all sizes |
 
+| 7 | Browser microphone and latency (5 Dec night) | spoken English and Bengali reports and a live call through the real recorder with a simulated microphone; 12 spoken reports: classification median 1.0 s, no errors |
+
 ### Still needs a human
 
 A7, B6 on iPhone, C2, D5, F3: real microphones, speakers and phones.
