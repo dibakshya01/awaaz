@@ -64,7 +64,7 @@ export default function Report() {
       </fieldset>
       <div className="two">
         <label className="field">{t("ward", lang)}<select value={ward} onChange={(e) => setWard(e.target.value)}><option value="">Hear it from my voice</option>{WARDS.map((w) => <option key={w}>{w}</option>)}</select></label>
-        <label className="field">{t("email", lang)}<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /></label>
+        <label className="field">{t("email", lang)}<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /><span className="muted small">Pilot: email reaches approved test inboxes; everyone sees updates here.</span></label>
       </div>
       <button type="button" className="chip" onClick={() => navigator.geolocation?.getCurrentPosition((p) => setGeo({ lat: p.coords.latitude, lng: p.coords.longitude }), () => setErr("Location not shared. The ward is enough."))}>{geo ? `📍 ${geo.lat.toFixed(4)}, ${geo.lng.toFixed(4)}` : "📍 Add location"}</button>
       <p className="muted small">{t("consent", lang)}</p>

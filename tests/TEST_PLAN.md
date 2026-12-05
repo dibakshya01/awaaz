@@ -84,6 +84,8 @@ The browser and abuse suites call real Google Cloud services and create records 
 
 | 7 | Browser microphone and latency (5 Dec night) | spoken English and Bengali reports and a live call through the real recorder with a simulated microphone; 12 spoken reports: classification median 1.0 s, no errors |
 
+| 8 | Email callback on the live site (5 Dec night) | a report with an approved address: routing and In progress emails both marked sent and confirmed in the inbox |
+
 ### Still needs a human
 
 A7, B6 on iPhone, C2, D5, F3: real microphones, speakers and phones.
