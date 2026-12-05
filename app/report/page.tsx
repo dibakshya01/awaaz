@@ -124,7 +124,7 @@ export default function Report() {
             <p>{line(need.need)}</p>
             {need.heard && <p className="muted small">I heard: “{need.heard.slice(0, 160)}”</p>}
             {need.need === "ward" && <div className="gchips">{WARDS.map((w) => <button type="button" key={w} className="chip" onClick={() => pickWard(w)}>{w}</button>)}<button type="button" className="chip" onClick={locate}>📍 Use my location</button></div>}
-            {need.need === "question" && <div className="gchips"><Link className="btn primary sm" href={`/talk?q=${encodeURIComponent(need.heard.slice(0, 200))}`}>Ask it live →</Link></div>}
+            {need.need === "question" && <div className="gchips"><Link className="btn primary sm" href="/talk" onClick={() => sessionStorage.setItem("awaaz_ask", need.heard.slice(0, 200))}>Ask it live →</Link></div>}
             {need.need === "details" && <div className="gchips">{SAMPLES.slice(0, 4).map((s) => <button type="button" key={s[1]} className="chip" onClick={() => useSample(s)}>{s[0]} {s[1]}</button>)}</div>}
           </> : err ? <><p className="err">{err}</p><p className="muted small">Change anything, or record again, and this clears.</p></>
             : hint === "quiet" ? <p>{line("quiet")}</p>
@@ -151,6 +151,7 @@ export default function Report() {
       <div className="where">
         <button type="button" className="chip" disabled={locating} onClick={locate}>{locating ? "Finding you…" : geo ? "📍 Update my location" : "📍 Use my location"}</button>
         {geoNote && <p className="muted small">{geoNote}</p>}
+        {geo && <button type="button" className="chip" onClick={() => { setGeo(null); setGeoNote("Location removed. Only the ward will be sent."); }}>Remove location</button>}
         {(geo || ward) && <><iframe title="Map of the reported place" src={mapEmbed(mapQuery(geo ?? undefined, ward), geo ? 16 : 13)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" /><a className="small" href={mapLink(mapQuery(geo ?? undefined, ward))} target="_blank" rel="noopener">Open in Google Maps ↗</a></>}
       </div>
       <p className="muted small">{t("consent", lang)}</p>

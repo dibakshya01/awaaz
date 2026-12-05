@@ -66,7 +66,7 @@ export async function intake(input: IntakeInput, emit: (e: IntakeEvent) => void 
 
   if (blocked) { await metric(); throw new HttpError(422, "The recording contains instructions aimed at the system, so no ticket was created."); }
   const heard = transcript || note || summary;
-  if (c.intent === "question" && !c.hazard) { await metric(); throw new Need("question", heard, "That sounds like a question. Ask it in a live call."); }
+  if (c.intent === "question" && !c.isCivicIssue && !c.hazard) { await metric(); throw new Need("question", heard, "That sounds like a question. Ask it in a live call."); }
   if (!c.isCivicIssue) { await metric(); throw new Need("details", heard, "We could not hear a civic issue in that. Please describe the problem again."); }
   if (!ward) { await metric(); throw new Need("ward", heard, "We could not tell which ward. Say the ward name, or choose it."); }
 

@@ -15,6 +15,8 @@ const form = (o, headers = {}) => { const f = new FormData(); for (const [k, v] 
 const me = { "x-citizen-id": cid(1) };
 
 for (const p of ["/api/dashboard/leadership", "/api/metrics", "/api/ticket/AW-0000000000", "/api/ticket/AW-0000000000/media", "/api/campaigns/VC-0000000000"]) await expect(`anonymous ${p}`, 401, p);
+for (const [m, q] of [["GET", ""], ["POST", ""], ["PATCH", ""], ["DELETE", "?id=KB-manhole"]]) await expect(`anonymous knowledge ${m}`, 401, "/api/knowledge" + q, { method: m, headers: { "content-type": "application/json" }, body: m === "GET" || m === "DELETE" ? undefined : "{}" });
+await expect("cross-site knowledge write", [401, 403], "/api/knowledge", j({ title: "x", body: "y" }, { origin: "https://evil.example" }));
 await expect("anonymous status change", 401, "/api/ticket/AW-0000000000/status", form({ to: "Closed" }));
 await expect("anonymous campaign launch", 401, "/api/campaigns", j({ title: "x", goal: "y", ward: "All wards" }));
 await expect("forged session cookie", 401, "/api/dashboard/leadership", { headers: { cookie: "awaaz_session=" + Buffer.from(JSON.stringify({ role: "officer", exp: 9e12 })).toString("base64url") + ".forged" } });

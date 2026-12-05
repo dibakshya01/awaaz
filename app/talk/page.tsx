@@ -13,7 +13,7 @@ const hints = {
 export default function Talk() {
   const { lang } = useLang();
   const [ask, setAsk] = useState("");
-  useEffect(() => { setAsk((new URLSearchParams(location.search).get("q") || "").slice(0, 200)); }, []);
+  useEffect(() => { const q = sessionStorage.getItem("awaaz_ask"); if (q) { setAsk(q.slice(0, 200)); setTimeout(() => sessionStorage.removeItem("awaaz_ask"), 500); } }, []);
   return (<div className="narrow">
     <h2>{t("talk", lang)}</h2>
     <Guide title="A live conversation, both ways">Ask how to get a certificate and book a visit, check your report, support a neighbour&apos;s issue, or file a new one. Interrupt whenever you like. Service answers come from a sample pilot corpus.</Guide>
