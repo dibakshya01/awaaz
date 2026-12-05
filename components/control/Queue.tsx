@@ -17,7 +17,8 @@ export default function Queue({ d, reload }: { d: any; reload: () => void }) {
   }, [needle, ward, state, filtering, d.totals.total, d.totals.open]);
   const rows = found ? found.rows : d.queue.filter((t: any) => needle ? `${t.id} ${t.summary} ${t.subCategory.replace(/_/g, " ")} ${t.ward}`.toLowerCase().includes(needle) : (!ward || t.ward === ward) && (state === "all" || (state === "open" ? !["Resolved", "Closed"].includes(t.status) : t.status === state)));
   const wanted = /^aw-[a-f0-9]{10}$/.test(needle) ? needle.toUpperCase() : "";
-  useEffect(() => { if (!sel && rows[0]) setSel(rows[0].id); }, [sel, rows]);
+  // Open on the highest-ranked real report, which carries a full agent trace; sample replay rows do not.
+  useEffect(() => { if (!sel && rows[0]) setSel((rows.find((x: any) => !x.synthetic && !x.seed) || rows[0]).id); }, [sel, rows]);
   useEffect(() => { if (wanted) setSel(wanted); }, [wanted]);
   const t = rows.find((x: any) => x.id === sel) || d.queue.find((x: any) => x.id === sel) || (sel ? { id: sel, updatedAt: "" } : rows[0]);
   const groups: Record<string, any[]> = {};
