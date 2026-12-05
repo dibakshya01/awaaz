@@ -1,11 +1,17 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { citizenId, ms, openMic } from "@/lib/client";
+import { calendarLink } from "@/lib/geo";
+import { PERSONAS, type PersonaKey } from "@/lib/personas";
+import { Persona } from "./Avatar";
 
-type Line = { who: "you" | "agent" | "tool"; text: string };
+type Line = { who: "you" | "agent" | "tool"; text: string; href?: string };
 
 /** Speech to speech with Gemini Live through our bridge, with barge-in. */
-export default function LiveCall({ role, lang = "", hints }: { role: "citizen" | "officer"; lang?: string; hints: string[] }) {
+export default function LiveCall({ role, lang = "", hints, ask = "", who, autoStart }: { role: "citizen" | "officer"; lang?: string; hints: string[]; ask?: string; who?: PersonaKey; autoStart?: boolean }) {
+  const [speaking, setSpeaking] = useState(false);
+  const me = who ?? (role === "officer" ? "voice" : "talk"), name = PERSONAS[me].name;
+  const asked = useRef(false), [queued, setQueued] = useState("");
   const [state, setState] = useState<"idle" | "connecting" | "live">("idle");
   const [lines, setLines] = useState<Line[]>([]), [lat, setLat] = useState<number[]>([]);
   const [pending, setPending] = useState<{ id: string; name: string; args: Record<string, unknown> } | null>(null);
@@ -18,7 +24,7 @@ export default function LiveCall({ role, lang = "", hints }: { role: "citizen" |
     const last = l.at(-1);
     return last && last.who === who && who !== "tool" ? [...l.slice(0, -1), { who, text: last.text + t }] : [...l, { who, text: t }];
   });
-  const hush = () => { playing.current.forEach((s) => { try { s.stop(); } catch {} }); playing.current = []; at.current = 0; };
+  const hush = () => { playing.current.forEach((s) => { try { s.stop(); } catch {} }); playing.current = []; at.current = 0; setSpeaking(false); };
   const hangUp = () => { mic.current?.(); mic.current = null; ws.current?.close(); ws.current = null; setPending(null); hush(); out.current?.close().catch(() => {}); out.current = null; setState("idle"); setLevel(0); };
 
   const play = (buf: ArrayBuffer) => {
@@ -27,7 +33,7 @@ export default function LiveCall({ role, lang = "", hints }: { role: "citizen" |
     for (let i = 0; i < pcm.length; i++) ch[i] = pcm[i] / 0x8000;
     const src = ctx.createBufferSource(); src.buffer = ab; src.connect(ctx.destination);
     at.current = Math.max(at.current, ctx.currentTime + 0.04); src.start(at.current); at.current += ab.duration;
-    playing.current.push(src); src.onended = () => { playing.current = playing.current.filter((s) => s !== src); };
+    playing.current.push(src); setSpeaking(true); src.onended = () => { playing.current = playing.current.filter((s) => s !== src); if (!playing.current.length) setSpeaking(false); };
   };
 
   const call = async () => {
@@ -39,7 +45,7 @@ export default function LiveCall({ role, lang = "", hints }: { role: "citizen" |
     const opening = openMic((pcm, l) => { setLevel(l); if (target?.readyState === 1) target.send(pcm.buffer as ArrayBuffer); else if (frames.length < 40) frames.push(pcm.buffer as ArrayBuffer); });
     opening.catch(() => {});
     await resumed.catch(() => {});
-    const sock = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/live?role=${role}&lang=${lang}`);
+    const sock = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/live?role=${role}&lang=${lang}&agent=${me}`);
     sock.addEventListener("open", () => sock.send(JSON.stringify({ type: "hello", cid: citizenId() })));
     sock.binaryType = "arraybuffer"; ws.current = sock;
     sock.onmessage = (e) => {
@@ -50,7 +56,11 @@ export default function LiveCall({ role, lang = "", hints }: { role: "citizen" |
       else if (m.type === "interrupted") hush();
       else if (m.type === "confirm") setPending({ id: m.id, name: m.name, args: m.args });
       else if (m.type === "latency") setLat((l) => [...l, m.ms]);
-      else if (m.type === "tool" && m.status !== "running") add("tool", `${m.name.replace(/_/g, " ")} ${m.status === "done" ? "✓" : "✗"} ${JSON.stringify(m.result).slice(0, 220)}`);
+      else if (m.type === "tool" && m.status !== "running") {
+        add("tool", `${m.name.replace(/_/g, " ")} ${m.status === "done" ? "✓" : "✗"} ${JSON.stringify(m.result).slice(0, 220)}`);
+        const r = m.result as { token?: string; office?: string; day?: string; bring?: string[] } | undefined;
+        if (m.name === "book_appointment" && r?.token) setLines((l) => [...l, { who: "tool", text: "📅 Add this visit to Google Calendar", href: calendarLink(`Visit: ${r.office}`, `Token ${r.token}. Day asked for: ${r.day}. Bring: ${(r.bring || []).join(", ")}. Pilot demo booking.`) }]);
+      }
       else if (m.type === "error") setErr(m.message);
     };
     sock.onclose = () => { if (ws.current === sock) hangUp(); };
@@ -62,24 +72,33 @@ export default function LiveCall({ role, lang = "", hints }: { role: "citizen" |
     catch { setErr("No microphone. You can type to the agent instead."); }
   };
   const say = (v: string) => { if (!v.trim() || ws.current?.readyState !== 1) return; ws.current.send(JSON.stringify({ type: "text", text: v })); add("you", v); setText(""); };
-  useEffect(() => () => hangUp(), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (autoStart) { asked.current = false; call(); } return () => hangUp(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // A question brought over from another screen, or tapped before the call, is asked as soon as the line opens.
+  useEffect(() => {
+    if (state !== "live") return;
+    const q = queued || (!asked.current ? ask : "");
+    if (q) { asked.current = true; setQueued(""); say(q); }
+  }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [lines]);
   const sorted = [...lat].sort((a, b) => a - b), p50 = sorted.length ? sorted[Math.ceil(sorted.length / 2) - 1] : null;
 
   return (
     <div className="card live-call">
       <div className="rec">
+        <Persona who={me} size={88} talking={speaking} />
         <button className={`mic ${state === "live" ? "live" : ""}`} onClick={state === "idle" ? call : hangUp} style={{ ["--lv" as string]: Math.min(1, level * 8) }}>
           {state === "idle" ? <svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11 11 0 0 0 3.6.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11 11 0 0 0 .6 3.6 1 1 0 0 1-.25 1Z" /></svg> : <svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" /></svg>}
         </button>
-        <p className="reclabel">{state === "idle" ? "Start a voice call" : state === "connecting" ? "Connecting…" : "Listening. Interrupt any time."}</p>
+        <p className="reclabel">{state === "idle" ? `Call ${name}` : state === "connecting" ? `Connecting to ${name}…` : speaking ? `${name} is speaking. Interrupt any time.` : `${name} is listening.`}</p>
         {state !== "idle" && <p className="muted small">{where}{p50 !== null && ` · reply latency p50 ${ms(p50)} (includes end-of-speech detection)`}</p>}
         {err && <p className="err">{err}</p>}
       </div>
       {pending && <div className="verdict" role="alertdialog" aria-label="Confirm action"><b>Confirm: {pending.name.replace(/_/g, " ")}</b><p className="small">{Object.entries(pending.args || {}).map(([k, v]) => `${k.replace(/_/g, " ")}: ${String(v)}`).join(" · ")}</p><div className="row"><button className="btn primary sm" onClick={() => answer(true)}>Confirm</button><button className="btn sm" onClick={() => answer(false)}>Cancel</button></div></div>}
-      <div className="hints">{hints.map((h) => <button key={h} className="chip" disabled={state !== "live"} onClick={() => say(h)}>{h}</button>)}</div>
-      {lines.length > 0 && <div className="transcript">{lines.map((l, i) => <p key={i} className={l.who}>{l.text}</p>)}<div ref={end} /></div>}
-      {state === "live" && <form className="row" onSubmit={(e) => { e.preventDefault(); say(text); }}><input value={text} onChange={(e) => setText(e.target.value)} placeholder="Or type to the agent" /><button className="btn">Send</button></form>}
+      {state === "idle" && ask && <p className="assistant solo"><span className="gdot" aria-hidden="true"><i /><i /><i /></span><span>Tap the phone and I will answer: “{ask}”</span></p>}
+      <p className="muted small center-text">{state === "idle" ? "Or tap a question and I will start the call with it" : "Tap a question, or just speak"}</p>
+      <div className="hints">{hints.map((h) => <button key={h} className="chip" disabled={state === "connecting"} onClick={() => { if (state === "live") say(h); else { asked.current = true; setQueued(h); call(); } }}>{h}</button>)}</div>
+      {lines.length > 0 && <div className="transcript">{lines.map((l, i) => <p key={i} className={l.who}>{l.href ? <a href={l.href} target="_blank" rel="noopener">{l.text}</a> : l.text}</p>)}<div ref={end} /></div>}
+      {state === "live" && <form className="row" onSubmit={(e) => { e.preventDefault(); say(text); }}><input value={text} onChange={(e) => setText(e.target.value)} placeholder={`Or type to ${name}`} /><button className="btn">Send</button></form>}
     </div>
   );
 }

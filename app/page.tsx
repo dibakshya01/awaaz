@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import Coverage from "@/components/marketing/Coverage";
 import HeroDemo from "@/components/marketing/HeroDemo";
+import { Count, Reveal, ScrollCue, Voices } from "@/components/marketing/Motion";
 import { ArrowIcon, MicIcon } from "@/components/Icons";
 import { useLang } from "@/components/Shell";
 import { ms } from "@/lib/client";
@@ -29,27 +30,31 @@ export default function Home() {
   const [reviewer, setReviewer] = useState(false);
   useEffect(() => { fetch("/api/auth").then((r) => r.json()).then((a) => setReviewer(!!a.pass)).catch(() => {}); }, []);
   return (<div className="landing">
-    {reviewer && <div className="card reviewer" role="status"><b>Reviewer access is on.</b><span>Try both sides:</span><Link className="btn primary" href="/report">Report as a resident</Link><Link className="btn" href="/login?as=officer">Open the demo Control Room</Link></div>}
+    <Reveal />
+    {reviewer && <div className="card reviewer" role="status"><b>Reviewer access is on.</b><span>Try both sides:</span><Link className="btn primary" href="/citizen">Try the resident side</Link><Link className="btn" href="/login?as=officer">Open the demo Control Room</Link></div>}
     <section className="hero2">
       <div className="hero-copy">
         <p className="eyebrow">Voice-first grievance resolution for cities and the people in them</p>
         <h1>{t("heroTitle", lang)}</h1>
         <p className="lede">{t("heroSub", lang)}</p>
-        <div className="row"><Link className="btn primary lg" href="/report"><MicIcon />{t("report", lang)}, no login</Link><Link className="btn lg" href="/login">Log in</Link></div>
+        <div className="row"><Link className="btn primary lg pulsebtn" href="/citizen"><MicIcon />{t("report", lang)}, no login</Link><Link className="btn lg" href="/login">Log in</Link></div>
         <p className="muted small">English · हिन्दी · বাংলা · also understands Tamil and Marathi</p>
       </div>
       <HeroDemo />
+      <ScrollCue />
     </section>
+    <span id="more" className="anchor" />
+    <Voices />
 
     {s && <div className="proof">
-      <div><b>{s.voices}</b><span>voices in the pilot ({s.sample} are synthetic sample data)</span></div>
+      <div><b><Count to={s.voices} /></b><span>voices in the pilot ({s.sample} are synthetic sample data)</span></div>
       <div><b>{ms(s.liveReplyMs)}</b><span>median live voice reply, measured</span></div>
       <div><b>{s.costPerReportUsd == null ? "–" : `$${s.costPerReportUsd.toFixed(4)}`}</b><span>average model cost to understand a report</span></div>
       <div><b>5</b><span>spoken languages replayed</span></div>
     </div>}
 
     <section className="audiences">
-      <Link href="/login?as=citizen" className="card aud citizen"><p className="eyebrow">For citizens</p><h2>Be heard in one minute.</h2><p>Say what is wrong. See who owns it. Hear when it is fixed, and say so if it is not.</p><b>Continue as a citizen</b></Link>
+      <Link href="/citizen" className="card aud citizen"><p className="eyebrow">For citizens</p><h2>Be heard in one minute.</h2><p>Say what is wrong. See who owns it. Hear when it is fixed, and say so if it is not.</p><b>Continue as a citizen</b></Link>
       <Link href="/login?as=officer" className="card aud officer"><p className="eyebrow">For municipal bodies</p><h2>Hear the whole city.</h2><p>Priority by severity and frequency, agent routing, voice campaigns, and cost you can see per call.</p><b>Open the Control Room</b></Link>
     </section>
 
@@ -68,6 +73,6 @@ export default function Home() {
       <p className="muted small center-text">Prototype pricing, shown to illustrate the model. <Link href="/brochure">Read the brochure</Link>.</p>
     </section>
 
-    <section className="closing"><h2>Your city is already talking.</h2><p>Give it a line that listens.</p><div className="row center"><Link className="btn primary lg" href="/report">Try it now</Link><a className="btn lg" href="#coverage">Bring Awaaz to my area<ArrowIcon /></a></div></section>
+    <section className="closing"><h2>Your city is already talking.</h2><p>Give it a line that listens.</p><div className="row center"><Link className="btn primary lg" href="/citizen">Try it now</Link><a className="btn lg" href="#coverage">Bring Awaaz to my area<ArrowIcon /></a></div></section>
   </div>);
 }

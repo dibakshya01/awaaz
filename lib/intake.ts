@@ -31,6 +31,12 @@ export type IntakeEvent =
   | { event: "agent"; step: AgentStep }
   | { event: "done"; ticket: Ticket; acknowledgement: string; priorityScore: number; frequency: number };
 
+export type NeedKind = "ward" | "details" | "question";
+/** Something is missing. Nothing has been filed; the person is asked for it instead of being turned away. */
+export class Need extends HttpError {
+  constructor(public need: NeedKind, public heard: string, message: string) { super(422, message); }
+}
+
 /** Once the ticket is saved, a later failure must not tell the citizen to start again (and file it twice). */
 async function after(step: string, f: () => Promise<void>) {
   try { await f(); } catch (e) { console.error(`intake_${step}_failed`, (e as Error).message); }
@@ -59,9 +65,10 @@ export async function intake(input: IntakeInput, emit: (e: IntakeEvent) => void 
   const metric = (ticketId?: string) => recordCall({ requestId, ticketId, step: "understand", location: u.location, usage: u.usage, llmMs: u.llmMs, e2eMs: understoodMs, ttftMs: u.ttftMs, classifiedMs: u.classifiedMs, armorMs, dlpMs: red.ms, synthetic: input.synthetic });
 
   if (blocked) { await metric(); throw new HttpError(422, "The recording contains instructions aimed at the system, so no ticket was created."); }
-  if (!c.isCivicIssue) { await metric(); throw new HttpError(422, "We could not hear a civic issue in that. Please describe the problem again."); }
-
-  if (!ward) { await metric(); throw new HttpError(422, "We could not tell which ward. Say the ward name, or choose it, and send again."); }
+  const heard = transcript || note || summary;
+  if (c.intent === "question" && !c.hazard) { await metric(); throw new Need("question", heard, "That sounds like a question. Ask it in a live call."); }
+  if (!c.isCivicIssue) { await metric(); throw new Need("details", heard, "We could not hear a civic issue in that. Please describe the problem again."); }
+  if (!ward) { await metric(); throw new Need("ward", heard, "We could not tell which ward. Say the ward name, or choose it."); }
 
   emit({
     event: "understood",
@@ -90,6 +97,7 @@ export async function intake(input: IntakeInput, emit: (e: IntakeEvent) => void 
     description: note || summary, transcript, language: c.language, mediaUrls: Object.values(media).filter(Boolean), geo: input.geo ?? null, ward,
     sentiment: c.sentiment, status: "New", clusterKey: key, createdAt: now, updatedAt: now,
   });
+  if (input.geo) ticket.geo = input.geo;
   batch.set(db().collection("tickets").doc(ticketId), ticket);
   await batch.commit();
   ticketsChanged();

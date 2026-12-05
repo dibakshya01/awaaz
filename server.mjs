@@ -11,7 +11,7 @@ const port = Number(process.env.PORT || 3000);
 process.env.INTERNAL_SECRET ||= randomBytes(32).toString("hex");
 const MAX_SESSION_MS = 5 * 60_000, IDLE_MS = 90_000, MAX_SESSIONS = 12, MAX_PER_IP = 2, UPGRADES_PER_MIN = 10;
 // These change records, so a person has to tap Confirm; a model alone cannot be talked into them.
-const NEEDS_CONFIRM = new Set(["move_ticket", "start_campaign", "object_to_closure"]);
+const NEEDS_CONFIRM = new Set(["move_ticket", "start_campaign", "object_to_closure", "add_document", "update_document"]);
 const recent = new Map();
 
 const app = next({ dev, hostname: "0.0.0.0", port });
@@ -75,7 +75,7 @@ async function bridge(ws, req, url) {
   headers["x-citizen-id"] = await hello;
 
   let cfg;
-  try { cfg = await api("session", { role, language: (url.searchParams.get("lang") || "").slice(0, 12) }); }
+  try { cfg = await api("session", { role, language: (url.searchParams.get("lang") || "").slice(0, 12), agent: (url.searchParams.get("agent") || "").slice(0, 12) }); }
   catch (e) { return fail(ws, e.public || "The voice agent could not start."); }
 
   const ai = new GoogleGenAI({ vertexai: true, project: cfg.project, location: cfg.location });

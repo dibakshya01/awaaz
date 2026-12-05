@@ -9,10 +9,10 @@ import { HttpError } from "@/lib/store";
 export async function POST(req: Request) {
   try {
     requireInternal(req);
-    const { role, language } = (await req.json()) as { role: Role; language: string };
+    const { role, language, agent } = (await req.json()) as { role: Role; language: string; agent?: string };
     if (role === "officer") requireOfficer(req); else citizenHash(req);
     rateLimit(req, "live-day", 40, 86_400_000);
     await spend(req, "live");
-    return json({ project: config.project, location: config.liveLocation, model: config.liveModel, system: systemInstruction(role === "officer" ? "officer" : "citizen", language), tools: declarations[role === "officer" ? "officer" : "citizen"] });
+    return json({ project: config.project, location: config.liveLocation, model: config.liveModel, system: systemInstruction(role === "officer" ? "officer" : "citizen", language, agent), tools: declarations[role === "officer" ? "officer" : "citizen"] });
   } catch (e) { return fail(e); }
 }

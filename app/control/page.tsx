@@ -1,18 +1,22 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import AgentCard from "@/components/AgentCard";
 import Campaigns from "@/components/control/Campaigns";
+import Knowledge from "@/components/control/Knowledge";
 import Metrics from "@/components/control/Metrics";
 import Queue from "@/components/control/Queue";
+import Guide from "@/components/Guide";
 import LiveCall from "@/components/LiveCall";
-import { useAuth } from "@/components/Shell";
+import { useAuth, useCityTab } from "@/components/Shell";
 import { api, ms, usd } from "@/lib/client";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export default function Control() {
   const { user, ready, setUser } = useAuth();
   const officer = user?.role === "officer";
-  const [d, setD] = useState<any>(null), [err, setErr] = useState(""), [tab, setTab] = useState("Queue");
+  const [d, setD] = useState<any>(null), [err, setErr] = useState("");
+  const { tab } = useCityTab();
   const load = useCallback(() => api<any>("/api/dashboard/leadership").then((x) => { setD(x); setErr(""); }).catch((e) => { setErr(e.message); if (/officer access/i.test(e.message)) setUser(null); }), [setUser]);
   useEffect(() => { if (!officer) return; load(); const i = setInterval(() => document.visibilityState === "visible" && load(), 12000); return () => clearInterval(i); }, [officer, load]);
 
@@ -24,7 +28,7 @@ export default function Control() {
     <div className="between"><h2>Control Room</h2><span className="muted small">{user.org}</span></div>
     {err && <p className="err">{err}</p>}
     {!d ? <p className="muted">Loading…</p> : <>
-      <div className="stats six">
+      {(tab === "queue" || tab === "metrics") && <><div className="stats six">
         <div className="card"><b>{d.totals.open}</b><span>open · {d.totals.overdue} overdue</span></div>
         <div className="card"><b>{d.totals.closed}</b><span>closed for good · {d.totals.resolved} in 48 h window</span></div>
         <div className="card"><b>{ms(u?.classifiedP50)}</b><span>classified p50 · e2e p95 {ms(u?.e2eP95)}</span></div>
@@ -32,12 +36,12 @@ export default function Control() {
         <div className="card"><b>{usd(d.metrics.totalCostUsd)}</b><span>{d.metrics.totalCalls} model calls</span></div>
         <div className="card"><b>{u ? usd(u.avgCostUsd) : "–"}</b><span>to understand one spoken report</span></div>
       </div>
-      {d.alerts.length > 0 && <div className="alerts">{d.alerts.map((a: any) => <span key={a.ticketId} className={a.emergency ? "bad" : ""}>{a.emergency ? "⚠ Emergency" : "▲ Emerging"} · {a.subCategory.replace(/_/g, " ")} · {a.ward} · {a.open} open, {a.fresh} in 3 weeks</span>)}</div>}
-      <div className="tabs">{["Queue", "Metrics", "Voice campaigns", "Voice command"].map((x) => <button key={x} className={tab === x ? "on" : ""} onClick={() => setTab(x)}>{x}</button>)}</div>
-      {tab === "Queue" && <Queue d={d} reload={load} />}
-      {tab === "Metrics" && <Metrics d={d} />}
-      {tab === "Voice campaigns" && <Campaigns />}
-      {tab === "Voice command" && <div className="narrow"><p className="muted">Run the ward by voice: ask for priorities, move tickets, launch a campaign, hear results.</p><LiveCall role="officer" hints={["What are the top three priorities?", "How much have the AI calls cost so far?", "Which campaigns are running?"]} /></div>}
+      {d.alerts.length > 0 && <div className="alerts">{d.alerts.map((a: any) => <span key={a.ticketId} className={a.emergency ? "bad" : ""}>{a.emergency ? "⚠ Emergency" : "▲ Emerging"} · {a.subCategory.replace(/_/g, " ")} · {a.ward} · {a.open} open, {a.fresh} in 3 weeks</span>)}</div>}</>}
+      {tab === "queue" && <><AgentCard who="queue">Ask for priorities by voice, or work the list below. Try: open the top ticket, mark it in progress, attach a sample photo as proof, mark it closed.</AgentCard><Queue d={d} reload={load} /></>}
+      {tab === "knowledge" && <><AgentCard who="knowledge">Ask what the rule is, or say the change you want. Nothing is added or altered until you tap Confirm.</AgentCard><Knowledge /></>}
+      {tab === "campaigns" && <><AgentCard who="campaigns">Ask for results, or tell me the question you want to put to a ward. I read it back before launching.</AgentCard><Campaigns /></>}
+      {tab === "voice" && <div className="narrow"><Guide title="Run the ward by voice">Tap the phone and ask. Anything that changes data waits for your Confirm tap.</Guide><LiveCall role="officer" who="voice" hints={["What are the top three priorities?", "How much have the AI calls cost so far?", "Which campaigns are running?"]} /></div>}
+      {tab === "metrics" && <><AgentCard who="metrics">Latency, tokens and cost for model calls. Ask me, or click a row below for the detail.</AgentCard><Metrics d={d} /></>}
     </>}
   </div>);
 }

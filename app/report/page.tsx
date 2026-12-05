@@ -1,32 +1,54 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import AgentCard from "@/components/AgentCard";
+import { Persona } from "@/components/Avatar";
+import Guide from "@/components/Guide";
 import Recorder from "@/components/Recorder";
 import { useLang } from "@/components/Shell";
-import { citizenId, ms, playFrom, shrinkImage } from "@/lib/client";
+import { citizenId, ms, playClip, playFrom, shrinkImage, unlockAudio } from "@/lib/client";
+import { calendarLink, mapEmbed, mapLink, mapQuery, nearestWard } from "@/lib/geo";
 import { t } from "@/lib/i18n";
+import { photoGps, videoFrame } from "@/lib/media";
+import { PROMPTS, LANG_INDEX, type PromptKey } from "@/lib/prompts";
 import { label, WARDS } from "@/lib/taxonomy";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
+const SAMPLES = [
+  ["💧", "Waterlogging", "Rain water has been logged in front of the market for two days and people cannot cross.", "Behala"],
+  ["🕳️", "Pothole", "There is a deep pothole right outside the bus stop and two bikes skidded today.", "Gariahat"],
+  ["💡", "Streetlight", "The streetlight near the park gate has been off for three nights and it is very dark.", "Park Street"],
+  ["🗑️", "Garbage", "Garbage has not been collected at the corner of our lane for four days and it smells.", "Tollygunge"],
+  ["⚠️", "Open manhole", "A manhole is open next to the school gate and children walk past it.", "Salt Lake"],
+  ["🚰", "No water", "There has been no water supply in our building since yesterday morning.", "Dum Dum"],
+];
+
 export default function Report() {
   const { lang } = useLang();
-  const [audio, setAudio] = useState<Blob | null>(null), [photo, setPhoto] = useState<Blob | null>(null), [preview, setPreview] = useState("");
-  const [emailsYou, setEmailsYou] = useState(false);
-  useEffect(() => { fetch("/api/auth").then((r) => r.json()).then((a) => setEmailsYou(!!a.emailsYou)).catch(() => {}); }, []);
+  const [audio, setAudio] = useState<Blob | null>(null), [photo, setPhoto] = useState<Blob | null>(null), [preview, setPreview] = useState(""), [fromVideo, setFromVideo] = useState(false);
+  const [emailsYou, setEmailsYou] = useState(false), [voice, setVoice] = useState(true);
+  useEffect(() => { fetch("/api/auth").then((r) => r.json()).then((a) => setEmailsYou(!!a.emailsYou)).catch(() => {}); setVoice(localStorage.getItem("awaaz_voice") !== "off"); }, []);
   const [severity, setSeverity] = useState(3), [ward, setWard] = useState(""), [email, setEmail] = useState(""), [note, setNote] = useState("");
-  const [geo, setGeo] = useState<{ lat: number; lng: number } | null>(null);
+  const [geo, setGeo] = useState<{ lat: number; lng: number } | null>(null), [geoNote, setGeoNote] = useState(""), [locating, setLocating] = useState(false);
   const [busy, setBusy] = useState(false), [err, setErr] = useState(""), [round, setRound] = useState(0);
+  const [need, setNeed] = useState<{ need: "ward" | "details" | "question"; heard: string } | null>(null), [hint, setHint] = useState<PromptKey | null>(null), [sample, setSample] = useState("");
   const [u, setU] = useState<any>(null), [tk, setTk] = useState<any>(null), [steps, setSteps] = useState<any[]>([]), [done, setDone] = useState<any>(null);
-  const out = useRef<HTMLDivElement>(null);
+  const out = useRef<HTMLDivElement>(null), photoInput = useRef<HTMLInputElement>(null), top = useRef<HTMLDivElement>(null);
   useEffect(() => { if (u) out.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [u]);
 
-  const send = async () => {
-    setErr(""); setU(null); setTk(null); setSteps([]); setDone(null); setBusy(true);
+  const say = (k: PromptKey) => { setHint(k); if (voice) playClip(`/prompts/${k}-${lang}.mp3`); };
+  /** Anything the person changes makes the last complaint about it stale. */
+  const fresh = () => { setErr(""); setNeed(null); setHint(null); };
+
+  const send = async (override: { ward?: string } = {}) => {
+    if (busy || (!audio && !note.trim())) return;
+    unlockAudio();
+    fresh(); setU(null); setTk(null); setSteps([]); setDone(null); setBusy(true);
     try {
       const f = new FormData();
       if (audio) f.set("audio", audio, "voice.wav");
       if (photo) f.set("image", photo, "photo.jpg");
-      Object.entries({ severity: String(severity), ward, email, note, language: lang }).forEach(([k, v]) => f.set(k, v));
+      Object.entries({ severity: String(severity), ward: override.ward ?? ward, email, note, language: lang }).forEach(([k, v]) => f.set(k, v));
       if (geo) { f.set("lat", String(geo.lat)); f.set("lng", String(geo.lng)); }
       const res = await fetch("/api/grievance", { method: "POST", body: f, headers: { "x-citizen-id": citizenId() } });
       if (!res.ok || !res.body) throw new Error((await res.json().catch(() => ({}))).error || "Could not send");
@@ -41,37 +63,98 @@ export default function Report() {
           if (e.event === "understood") setU(e);
           if (e.event === "ticket") setTk(e);
           if (e.event === "agent") setSteps((s) => [...s, e.step]);
-          if (e.event === "done") { setDone(e); finished = true; setNote(""); setAudio(null); setPhoto(null); setPreview(""); setRound((n) => n + 1); }
+          if (e.event === "needs") { finished = true; setNeed(e); say(e.need); top.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }
+          if (e.event === "done") { setDone(e); finished = true; setNote(""); setAudio(null); setPhoto(null); setPreview(""); setSample(""); setRound((n) => n + 1);
+            if (voice) playFrom(`/api/ticket/${e.ticket.id}/speech?i=${e.ticket.updates.length - 1}`).catch(() => {}); }
           if (e.event === "error") throw new Error(e.message);
         }
         if (end) break;
       }
       if (!finished) throw new Error("The connection dropped. Check Ward Pulse before sending again.");
-    } catch (e) { setErr((e as Error).message); }
+    } catch (e) { setErr((e as Error).message); top.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }
     setBusy(false);
   };
+
+  const pickWard = (w: string) => { setWard(w); send({ ward: w }); };
+  const useSample = (s: string[]) => { fresh(); setAudio(null); setRound((n) => n + 1); setNote(s[2]); setWard(s[3]); setSample(s[1]); };
+  const addMedia = async (file: File) => {
+    fresh();
+    try {
+      const video = file.type.startsWith("video/");
+      const where = video ? null : await photoGps(file);
+      const b = await shrinkImage(video ? new File([await videoFrame(file)], "frame.jpg", { type: "image/jpeg" }) : file);
+      setPhoto(b); setPreview(URL.createObjectURL(b)); setFromVideo(video);
+      if (where) place(where, "from the photo");
+    } catch (x) { setErr((x as Error).message); }
+  };
+  const samplePhoto = async () => addMedia(new File([await (await fetch("/samples/pothole-before.jpg")).blob()], "sample.jpg", { type: "image/jpeg" }));
+  function place(at: { lat: number; lng: number }, how: string) {
+    setGeo(at);
+    const near = nearestWard(at.lat, at.lng);
+    if (near) setWard(near);
+    setGeoNote(near ? `Location ${how}. Nearest sample ward: ${near}.` : `Location ${how}. It is outside the pilot's sample wards, so please pick one.`);
+  }
+  const locate = () => {
+    fresh(); setLocating(true);
+    if (!navigator.geolocation) { setLocating(false); return setGeoNote("This browser cannot share a location. Pick the ward instead."); }
+    navigator.geolocation.getCurrentPosition((p) => { setLocating(false); place({ lat: p.coords.latitude, lng: p.coords.longitude }, "added"); }, () => { setLocating(false); setGeoNote("Location was not shared. Picking the ward is enough."); }, { enableHighAccuracy: true, timeout: 10_000 });
+  };
+  const ready = !!audio || !!note.trim();
   const c = u?.classification;
-  return (<div className="narrow">
-    <h2>{t("report", lang)}</h2>
+  const line = (k: PromptKey) => PROMPTS[k][LANG_INDEX[lang]];
+
+  return (<div className="narrow" ref={top}>
+    <div className="between"><h2>{t("report", lang)}</h2>
+      <button type="button" className="chip" aria-pressed={voice} onClick={() => { const v = !voice; setVoice(v); localStorage.setItem("awaaz_voice", v ? "on" : "off"); }}>{voice ? "🔊 Voice guide on" : "🔇 Voice guide off"}</button></div>
+
+    <div className="samples"><span className="muted small">Nothing broken near you? Try one of these:</span>
+      <div>{SAMPLES.map((s) => <button type="button" key={s[1]} className={`chip ${sample === s[1] ? "on" : ""}`} onClick={() => useSample(s)}><span aria-hidden="true">{s[0]}</span> {s[1]}</button>)}</div></div>
+
+    <details className="talkit"><summary>Rather have a conversation? Talk it through with Asha</summary><AgentCard who="report">I will ask what, where and how serious, read it back, and file it.</AgentCard></details>
+
     <div className="card form">
-      <Recorder key={round} onAudio={setAudio} />
-      <label className="field">{t("note", lang)}<textarea rows={2} maxLength={600} value={note} onChange={(e) => setNote(e.target.value)} /></label>
-      <label className="field photo">{t("photo", lang)}
-        <input type="file" accept="image/*" capture="environment" onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; try { const b = await shrinkImage(f); setPhoto(b); setPreview(URL.createObjectURL(b)); setErr(""); } catch (x) { setErr((x as Error).message); } }} />
-        {preview && <img src={preview} alt="" />}
-      </label>
+      <Recorder key={round} onStart={() => { fresh(); if (sample) { setNote(""); setWard(""); setSample(""); } }} onAudio={(b) => { setAudio(b); if (b && !photo) say("photo"); }} onQuiet={() => say("quiet")}
+        side={<div className="reccol"><button type="button" className={`plane ${ready ? "ready" : ""}`} disabled={busy || !ready} onClick={() => send()} aria-label={t("send", lang)}>
+          {busy ? <span className="spin" /> : <svg viewBox="0 0 24 24"><path d="M3.4 20.6 21.6 12 3.4 3.4 3 10l11 2-11 2Z" /></svg>}</button><span className="reclabel">{busy ? "Working…" : t("send", lang)}</span></div>} />
+
+      <div className="assistant" role="status" aria-live="polite">
+        <Persona who="report" size={52} />
+        <div><b>Asha</b>
+          {need ? <>
+            <p>{line(need.need)}</p>
+            {need.heard && <p className="muted small">I heard: “{need.heard.slice(0, 160)}”</p>}
+            {need.need === "ward" && <div className="gchips">{WARDS.map((w) => <button type="button" key={w} className="chip" onClick={() => pickWard(w)}>{w}</button>)}<button type="button" className="chip" onClick={locate}>📍 Use my location</button></div>}
+            {need.need === "question" && <div className="gchips"><Link className="btn primary sm" href={`/talk?q=${encodeURIComponent(need.heard.slice(0, 200))}`}>Ask it live →</Link></div>}
+            {need.need === "details" && <div className="gchips">{SAMPLES.slice(0, 4).map((s) => <button type="button" key={s[1]} className="chip" onClick={() => useSample(s)}>{s[0]} {s[1]}</button>)}</div>}
+          </> : err ? <><p className="err">{err}</p><p className="muted small">Change anything, or record again, and this clears.</p></>
+            : hint === "quiet" ? <p>{line("quiet")}</p>
+            : audio && !photo ? <><p>{line("photo")}</p><div className="gchips"><button type="button" className="chip" onClick={() => photoInput.current?.click()}>📷 Add photo or video</button><button type="button" className="chip" onClick={samplePhoto}>Use a sample photo</button></div></>
+            : ready ? <p>{sample ? `Sample “${sample}” filled in. Edit it if you like, then tap ${t("send", lang)}.` : `Ready. Tap ${t("send", lang)}.`}</p>
+            : <><p>Tap the microphone and say what is wrong and where. For example:</p><p className="muted small">“Water is logged in front of Behala market.” · “The streetlight on Park Street has been off for three nights.”</p></>}
+        </div>
+      </div>
+
+      <label className="field">{t("note", lang)}<textarea rows={2} maxLength={600} value={note} placeholder="Waterlogging, pothole, broken light, garbage…" onChange={(e) => { fresh(); setNote(e.target.value); }} /></label>
+      <div className="field photo"><span>{t("photo", lang)} / video</span>
+        <input ref={photoInput} type="file" accept="image/*,video/*" aria-label={t("photo", lang)} onChange={(e) => { const f = e.target.files?.[0]; if (f) addMedia(f); e.target.value = ""; }} />
+        {preview && <><img src={preview} alt="" />{fromVideo && <span className="muted small">We send one frame from your video.</span>}<button type="button" className="chip" onClick={() => { fresh(); setPhoto(null); setPreview(""); }}>Remove</button></>}
+        {!preview && <button type="button" className="chip" onClick={samplePhoto}>Use a sample pothole photo (synthetic)</button>}
+      </div>
       <fieldset className="field"><legend>{t("severity", lang)}</legend>
         <div className="sev">{[1, 2, 3, 4, 5].map((n) => <button type="button" key={n} className={severity === n ? `on s${n}` : ""} aria-pressed={severity === n} onClick={() => setSeverity(n)}>{n}</button>)}</div>
         <div className="between muted small"><span>{t("sev1", lang)}</span><span>{t("sev5", lang)}</span></div>
       </fieldset>
       <div className="two">
-        <label className="field">{t("ward", lang)}<select value={ward} onChange={(e) => setWard(e.target.value)}><option value="">Hear it from my voice</option>{WARDS.map((w) => <option key={w}>{w}</option>)}</select></label>
-        <label className="field">{t("email", lang)}<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /><span className="muted small">{emailsYou ? "Reviewer access: updates for this report are emailed to this address." : "Pilot: email reaches approved test inboxes; everyone sees updates here."}</span></label>
+        <label className="field">{t("ward", lang)}<select value={ward} onChange={(e) => { fresh(); setWard(e.target.value); }}><option value="">Hear it from my voice</option>{WARDS.map((w) => <option key={w}>{w}</option>)}</select></label>
+        <label className="field">{t("email", lang)}<input type="email" value={email} onChange={(e) => { fresh(); setEmail(e.target.value); }} placeholder="you@example.com" /><span className="muted small">{emailsYou ? "Reviewer access: updates for this report are emailed to this address." : "Pilot: email reaches approved test inboxes; everyone sees updates here."}</span></label>
       </div>
-      <button type="button" className="chip" onClick={() => navigator.geolocation?.getCurrentPosition((p) => setGeo({ lat: p.coords.latitude, lng: p.coords.longitude }), () => setErr("Location not shared. The ward is enough."))}>{geo ? `📍 ${geo.lat.toFixed(4)}, ${geo.lng.toFixed(4)}` : "📍 Add location"}</button>
+      <div className="where">
+        <button type="button" className="chip" disabled={locating} onClick={locate}>{locating ? "Finding you…" : geo ? "📍 Update my location" : "📍 Use my location"}</button>
+        {geoNote && <p className="muted small">{geoNote}</p>}
+        {(geo || ward) && <><iframe title="Map of the reported place" src={mapEmbed(mapQuery(geo ?? undefined, ward), geo ? 16 : 13)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" /><a className="small" href={mapLink(mapQuery(geo ?? undefined, ward))} target="_blank" rel="noopener">Open in Google Maps ↗</a></>}
+      </div>
       <p className="muted small">{t("consent", lang)}</p>
-      <button className="btn primary wide" disabled={busy || (!audio && !note.trim())} onClick={send}>{busy ? "Working…" : t("send", lang)}</button>
-      {err && <p className="err">{err}</p>}
+      <button type="button" className="btn primary wide" disabled={busy || !ready} onClick={() => send()}>{busy ? "Working…" : t("send", lang)}</button>
     </div>
     <div ref={out}>
       {u && <div className="card result"><h3>Understood</h3>
@@ -86,7 +169,10 @@ export default function Report() {
       {(steps.length > 0 || (busy && tk)) && <div className="card result"><h3>Routing agent</h3><ul className="steps">{steps.map((s, i) => <li key={i}><code>{s.tool}</code> {s.result}</li>)}{busy && <li className="muted">thinking…</li>}</ul></div>}
       {done && <div className="card result ok"><h3>{done.ticket.department}</h3><p className="big">{done.acknowledgement}</p>
         <div className="row"><button className="btn primary" onClick={() => playFrom(`/api/ticket/${done.ticket.id}/speech?i=${done.ticket.updates.length - 1}`).catch((e) => setErr(e.message))}>▶ {t("listen", lang)}</button><Link className="btn" href="/pulse">{t("mine", lang)}</Link></div>
+        <div className="row"><a className="chip" target="_blank" rel="noopener" href={calendarLink(`Awaaz ${done.ticket.id}: fix due`, `${done.ticket.department}. ${done.acknowledgement}`, done.ticket.slaDueAt)}>📅 Add deadline to Google Calendar</a>
+          <a className="chip" target="_blank" rel="noopener" href={`https://wa.me/?text=${encodeURIComponent(`I reported a civic problem on Awaaz (${done.ticket.id}). If it affects you too, tap "Me too": ${typeof location === "undefined" ? "" : location.origin}/pulse`)}`}>Share on WhatsApp</a></div>
       </div>}
     </div>
+    {!done && !u && <Guide title="What happens next">Gemini listens, an agent picks the department and a deadline, and you hear the answer. You can follow it in Ward Pulse and object if it is closed without being fixed.</Guide>}
   </div>);
 }

@@ -26,3 +26,10 @@ export function rateLimit(req: Request, bucket: string, max: number, windowMs = 
   hits.set(key, recent);
   while (hits.size > 5000) hits.delete(hits.keys().next().value!); // oldest first, never a global reset
 }
+
+/** Gives back the last hit of a bucket, for requests that ended up costing the person nothing. */
+export function unhit(req: Request, bucket: string) {
+  let ip = req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "local";
+  if (ip.includes(":")) ip = ip.split(":").slice(0, 4).join(":");
+  hits.get(`${bucket}:${ip}`)?.pop();
+}

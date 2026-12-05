@@ -15,6 +15,10 @@ A software-as-a-service front door for municipal bodies, free for citizens, that
 - **Is Awaaz in your area?** An animated dotted world map. New areas get a free-demo request form (officials) or an automatically created petition with sample contacts (citizens).
 - **The loop:** voice or photo report → Gemini understanding → agent routing → officer action → photo check → the official marks it closed → spoken update → the citizen has 48 hours to object → otherwise it closes automatically.
 
+## Two sides, kept apart
+
+Residents get four large choices (report, talk, ward pulse, the city's questions) that become tabs. The city gets its own Control Room tabs: queue, knowledge base, voice campaigns, voice command and metrics. Each screen has a named voice agent with a drawn avatar. The report screen records with auto-stop, asks aloud for anything missing instead of rejecting it, accepts a photo or one frame of a short video, can use your location, and links to Google Maps and Google Calendar. The knowledge base ships with invented sample documents that officers can search, add to and amend by voice, with a confirm tap.
+
 ## Voice in every direction
 
 | Channel | What you can do | Gemini surface |

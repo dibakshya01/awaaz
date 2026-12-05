@@ -8,7 +8,7 @@ import { api } from "@/lib/client";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Role = "citizen" | "officer";
-const HOME: Record<Role, string> = { citizen: "/pulse", officer: "/control" };
+const HOME: Record<Role, string> = { citizen: "/citizen", officer: "/control" };
 
 function Login() {
   const router = useRouter(), params = useSearchParams();

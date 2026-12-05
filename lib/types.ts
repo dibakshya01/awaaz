@@ -3,6 +3,8 @@ export type Lang = "en" | "hi" | "bn" | "ta" | "mr" | "other";
 
 export interface Classification {
   isCivicIssue: boolean;
+  /** "question" when the person only wants information and reports nothing broken. */
+  intent?: "report" | "question" | "other";
   transcript: string;
   language: Lang;
   type: string;
@@ -27,6 +29,8 @@ export interface Ticket {
   id: string;
   grievanceId: string;
   citizenHash: string;
+  /** Where the reporter stood, if they chose to share it. Officers only. */
+  geo?: { lat: number; lng: number };
   type: string;
   subCategory: string;
   ward: string;

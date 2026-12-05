@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
 import { LANGS, t, type UiLang } from "@/lib/i18n";
+import CitizenTabs, { CITIZEN } from "./CitizenNav";
 import ThemeToggle from "./ThemeToggle";
 
 export interface User { role: "citizen" | "officer"; name: string; org: string; demo?: boolean }
@@ -11,20 +12,27 @@ const Auth = createContext<{ user: User | null; ready: boolean; setUser: (u: Use
 export const useLang = () => useContext(Ctx);
 export const useAuth = () => useContext(Auth);
 
-const ICON: Record<string, string> = {
-  "/": "M12 3 3 10.5V21h6v-6h6v6h6V10.5Z",
-  "/report": "M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11Z",
-  "/talk": "M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.2 11 11 0 0 0 3.6.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11 11 0 0 0 .6 3.6 1 1 0 0 1-.3 1Z",
-  "/pulse": "M3 13h4l2-6 4 12 2.5-6H21v-2h-6.9L13 14.1 9 2.9 5.6 11H3Z",
-  "/campaigns": "M4 9v6h4l6 5V4L8 9Zm13-1v8a4.5 4.5 0 0 0 0-8Z",
-  "/control": "M4 4h7v9H4Zm9 0h7v5h-7ZM4 15h7v5H4Zm9-4h7v9h-7Z",
-};
+/** The city's own sections. Residents never see these, and the city never sees theirs in the same navigation. */
+export const CITY = [
+  { tab: "queue", name: "Queue", short: "Queue", icon: "M4 4h7v9H4Zm9 0h7v5h-7ZM4 15h7v5H4Zm9-4h7v9h-7Z" },
+  { tab: "knowledge", name: "Knowledge base", short: "Records", icon: "M4 5c3-1.500 6-1.500 8 .500 2-2 5-2 8-.500v14c-3-1.500-6-1.500-8 .500-2-2-5-2-8-.500Z" },
+  { tab: "campaigns", name: "Voice campaigns", short: "Campaigns", icon: "M4 9v6h4l6 5V4L8 9Zm13-1v8a4.5 4.5 0 0 0 0-8Z" },
+  { tab: "voice", name: "Voice command", short: "Command", icon: "M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11Z" },
+  { tab: "metrics", name: "Metrics", short: "Metrics", icon: "M4 20V4h2v14h14v2Zm4-4v-6h3v6Zm5 0V7h3v9Z" },
+];
+const Tab = createContext<{ tab: string; setTab: (t: string) => void }>({ tab: "queue", setTab: () => {} });
+export const useCityTab = () => useContext(Tab);
+const HOME_ICON = "M12 3 3 10.5V21h6v-6h6v6h6V10.5Z";
 
 export default function Shell({ children }: { children: React.ReactNode }) {
   const [lang, set] = useState<UiLang>("en");
   const [user, setUser] = useState<User | null>(null), [ready, setReady] = useState(false);
   const path = usePathname(), router = useRouter();
   const marketing = path === "/" || path === "/login" || path === "/brochure" || path.startsWith("/areas");
+  const city = path.startsWith("/control"), officer = user?.role === "officer";
+  const [tab, setCityTab] = useState("queue");
+  useEffect(() => { const q = new URLSearchParams(location.search).get("tab"); if (city && CITY.some((c) => c.tab === q)) setCityTab(q!); }, [city]);
+  const setTab = (x: string) => { setCityTab(x); window.history.replaceState(null, "", `/control?tab=${x}`); window.scrollTo({ top: 0 }); };
   useEffect(() => { const s = localStorage.getItem("awaaz_lang") as UiLang | null; if (s) set(s); }, []);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   useEffect(() => { fetch("/api/auth").then((r) => r.json()).then((r) => setUser(r.user)).catch(() => {}).finally(() => setReady(true)); }, []);
@@ -36,23 +44,28 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     if (user?.role === "citizen" && !user.demo) localStorage.removeItem("awaaz_cid");
     setUser(null); router.push("/");
   };
-  const app: [string, string, string][] = [["/report", t("report", lang), "Report"], ["/talk", t("talk", lang), "Talk"], ["/pulse", t("pulse", lang), "Pulse"], ["/campaigns", t("campaigns", lang), "Asks"], ["/control", "Control Room", "Control"]];
-  const tabs = app.filter(([h]) => h !== "/control" || user?.role === "officer");
   return (
     <Ctx.Provider value={{ lang, setLang }}><Auth.Provider value={{ user, ready, setUser, logout }}>
       <a className="skip" href="#main">Skip to content</a>
-      <header className={`top ${marketing ? "mk" : ""}`}>
-        <Link href="/" className="brand"><span className="wave"><i /><i /><i /><i /><i /></span>Awaaz</Link>
-        <nav>{marketing ? <><Link href="/report">{t("report", lang)}</Link><a href="/#coverage">Coverage</a><a href="/#pricing">Plans</a><Link href="/brochure">Brochure</Link></> : tabs.map(([h, n]) => <Link key={h} href={h} className={path === h ? "on" : ""}>{n}</Link>)}</nav>
+      <header className={`top ${marketing ? "mk" : city ? "city" : "res"}`}>
+        <Link href={city ? "/control" : "/"} className="brand"><span className="wave"><i /><i /><i /><i /><i /></span>Awaaz{city && <em className="side">City</em>}</Link>
+        <nav>{marketing ? <><Link href="/citizen">For residents</Link><Link href="/login?as=officer">For the city</Link><a href="/#coverage">Coverage</a><a href="/#pricing">Plans</a><Link href="/brochure">Brochure</Link></>
+          : null}</nav>
         <div className="actions">
           <ThemeToggle />
-          <select value={lang} onChange={(e) => setLang(e.target.value as UiLang)} aria-label="Language">{LANGS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>
-          {user ? <><Link className="chip who-chip" href={user.role === "officer" ? "/control" : "/pulse"} title={user.org || user.name}>{user.role === "officer" ? "Control" : "Me"}<span>· {user.name}</span></Link><button className="chip" onClick={logout}>Log out</button></> : ready && <Link className="btn primary sm" href="/login">Log in</Link>}
+          {!city && <select value={lang} onChange={(e) => setLang(e.target.value as UiLang)} aria-label="Language">{LANGS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>}
+          {user ? <>{!marketing && officer && city && <Link className="chip switch" href="/citizen">View as resident</Link>}
+              {(marketing || !officer) && <Link className="chip who-chip" href={officer ? "/control" : "/pulse"} title={user.org || user.name}>{officer ? "Control Room" : "Me"}<span>· {user.name}</span></Link>}
+              <button className="chip" onClick={logout}>Log out</button></> : ready && <Link className="btn primary sm" href="/login">Log in</Link>}
         </div>
       </header>
-      <main id="main" className={marketing ? "mk" : ""}>{children}</main>
+      {!marketing && !city && officer && <div className="sidebar-note" role="status"><span>You are looking at the <b>resident side</b>.</span><Link className="btn sm" href="/control">Back to Control Room</Link></div>}
+      {!marketing && !city && path !== "/citizen" && <CitizenTabs lang={lang} />}
+      {city && officer && <nav className="ctabs cityt" aria-label="City sections">{CITY.map((c) => <button key={c.tab} data-tab={c.name} className={tab === c.tab ? "on" : ""} aria-current={tab === c.tab ? "page" : undefined} onClick={() => setTab(c.tab)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={c.icon} /></svg><span>{c.name}</span></button>)}</nav>}
+      <main id="main" className={marketing ? "mk" : ""}><Tab.Provider value={{ tab, setTab }}>{children}</Tab.Provider></main>
       <footer>Team Zero Trust on the rocks · Pilot prototype with sample wards · Built on Google Gemini and Google Cloud</footer>
-      {!marketing && <nav className="tabbar" aria-label="App">{[["/", "Home", "Home"] as [string, string, string], ...tabs].map(([h, , short]) => <Link key={h} href={h} className={path === h ? "on" : ""}><svg viewBox="0 0 24 24"><path d={ICON[h]} /></svg><span>{short}</span></Link>)}</nav>}
+      {!marketing && !city && <nav className="tabbar" aria-label="Resident sections">{[{ href: "/citizen", short: "Home", icon: HOME_ICON }, ...CITIZEN].map((c) => <Link key={c.href} href={c.href} className={path === c.href ? "on" : ""}><svg viewBox="0 0 24 24"><path d={c.icon} /></svg><span>{c.short}</span></Link>)}</nav>}
+      {city && officer && <nav className="tabbar" aria-label="City sections">{CITY.map((c) => <button key={c.tab} data-tab={c.name} className={tab === c.tab ? "on" : ""} onClick={() => setTab(c.tab)}><svg viewBox="0 0 24 24"><path d={c.icon} /></svg><span>{c.short}</span></button>)}</nav>}
     </Auth.Provider></Ctx.Provider>
   );
 }

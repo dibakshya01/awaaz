@@ -1,10 +1,10 @@
 import { config } from "@/lib/config";
 import { hasPass } from "@/lib/pass";
-import { spend } from "@/lib/meter";
+import { refund, spend } from "@/lib/meter";
 import { citizenHash } from "@/lib/auth";
 import { field, file, readForm } from "@/lib/form";
 import { fail, rateLimit, sameOrigin } from "@/lib/http";
-import { intake, type IntakeEvent } from "@/lib/intake";
+import { intake, Need, type IntakeEvent } from "@/lib/intake";
 import { validEmail } from "@/lib/notify";
 import { HttpError } from "@/lib/store";
 import { WARDS } from "@/lib/taxonomy";
@@ -34,15 +34,15 @@ export async function POST(req: Request) {
     const stream = new ReadableStream({
       async start(ctrl) {
         let open = true;
-        const send = (e: IntakeEvent | { event: "error"; message: string }) => { if (open) try { ctrl.enqueue(enc.encode(JSON.stringify(e) + "\n")); } catch { open = false; } };
+        const send = (e: IntakeEvent | { event: "error"; message: string } | { event: "needs"; need: string; heard: string; message: string }) => { if (open) try { ctrl.enqueue(enc.encode(JSON.stringify(e) + "\n")); } catch { open = false; } };
         try {
           await intake(input, (e) => {
             if (e.event === "done") { const { citizenHash: _c, media: _m, supporters: _s, ...ticket } = e.ticket; send({ ...e, ticket: ticket as never }); }
             else send(e);
           });
         } catch (e) {
-          console.error("intake_failed", (e as Error).message);
-          send({ event: "error", message: e instanceof HttpError ? e.message : "We could not process that. Please try again." });
+          if (e instanceof Need) { await refund(req, "report"); send({ event: "needs", need: e.need, heard: e.heard, message: e.message }); }
+          else { console.error("intake_failed", (e as Error).message); send({ event: "error", message: e instanceof HttpError ? e.message : "We could not process that. Please try again." }); }
         }
         if (open) ctrl.close();
       },

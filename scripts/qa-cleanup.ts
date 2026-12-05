@@ -11,7 +11,10 @@ for (const d of (await db().collection("accounts").get()).docs) if (String(d.dat
 }
 for (const d of (await db().collection("tickets").get()).docs) {
   const t = d.data();
-  if (/\bqa test\b/i.test(`${t.summary} ${t.transcript}`)) { await drop(db().collection("grievances").doc(t.grievanceId)); await drop(d.ref); }
+  const g = (await db().collection("grievances").doc(t.grievanceId).get()).data();
+  if (/\bqa test\b/i.test(`${t.summary} ${t.transcript} ${g?.description ?? ""}`)) { await drop(db().collection("grievances").doc(t.grievanceId)); await drop(d.ref); }
 }
+// knowledge documents added by tests, and test amendments to the samples
+for (const d of (await db().collection("knowledge").get()).docs) if (/\bqa\b|From January the limit is 12 hours/i.test(JSON.stringify(d.data()))) await drop(d.ref);
 console.log(`removed ${n} test records`);
 process.exit(0);

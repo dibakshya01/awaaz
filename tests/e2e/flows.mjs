@@ -32,7 +32,7 @@ async function fill(p, label, value) {
   await h.asElement().type(value);
 }
 async function noSideways(p, where, problems) {
-  const over = await p.evaluate(() => { const w = document.documentElement.clientWidth; return [...document.querySelectorAll("main *")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > w + 2) && !e.closest(".scroll,.worldmap,.transcript,.reveal.pre"); }).slice(0, 3).map((e) => e.tagName + "." + e.className?.baseVal === undefined ? e.tagName + "." + e.className : e.tagName); });
+  const over = await p.evaluate(() => { const w = document.documentElement.clientWidth; return [...document.querySelectorAll("main *")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > w + 2) && !e.closest(".scroll,.worldmap,.transcript,.voices"); }).slice(0, 3).map((e) => e.tagName + "." + e.className?.baseVal === undefined ? e.tagName + "." + e.className : e.tagName); });
   if (over.length) problems.push(`overflow on ${where}: ${over.join(", ")}`);
 }
 async function test(size, name, fn) {
@@ -45,7 +45,7 @@ async function test(size, name, fn) {
 
 for (const size of (process.env.SIZES || "desktop,tablet,phone").split(",")) {
   await test(size, "every-page-renders", async ({ p, problems }) => {
-    for (const u of ["/", "/login", "/login?as=officer", "/brochure", "/report", "/talk", "/pulse", "/campaigns", "/control"]) {
+    for (const u of ["/", "/login", "/login?as=officer", "/brochure", "/citizen", "/report", "/talk", "/pulse", "/campaigns", "/control"]) {
       const r = await p.goto(BASE + u, { waitUntil: "domcontentloaded" }); if (r.status() !== 200) problems.push(`${u} ${r.status()}`);
       await wait(u === "/pulse" || u === "/" ? 3000 : 1200);
       await noSideways(p, u, problems);
@@ -76,21 +76,21 @@ for (const size of (process.env.SIZES || "desktop,tablet,phone").split(",")) {
   if (/\/\/(localhost|127\.0\.0\.1)[:\/]/.test(BASE + "/")) await test(size, "citizen-account-keeps-reports", async ({ p, problems }) => {
     const email = `c-${run}-${size}@qa.example.com`, pw = "qa-test-password-1";
     await p.goto(BASE + "/report", { waitUntil: "networkidle2" });
-    await p.type("textarea", "Qa test: garbage has not been collected near the corner shop in Behala for four days."); await click(p, "Send report"); await until(p, "Listen", 60000);
+    await p.type("textarea", "Qa test: garbage has not been collected near the corner shop in Behala for four days."); await click(p, "Send report"); await p.waitForSelector(".result.ok", { timeout: 90000 });
     await p.goto(BASE + "/login?as=citizen", { waitUntil: "networkidle2" }); await click(p, "Create account");
     await fill(p, "Your name", "Qa Citizen"); await fill(p, "Email", email); await fill(p, "Password", pw); await p.click(".auth form button");
-    await p.waitForFunction(() => location.pathname === "/pulse", { timeout: 20000 }); await until(p, "garbage");
+    await p.waitForFunction(() => location.pathname === "/citizen", { timeout: 20000 }); await p.goto(BASE + "/pulse", { waitUntil: "networkidle2" }); await until(p, "garbage");
     await click(p, "Log out"); await wait(1500);
     await p.goto(BASE + "/pulse", { waitUntil: "networkidle2" }); await wait(2500); if (await p.$(".progress")) problems.push("reports still visible after logout");
     await p.goto(BASE + "/login?as=citizen", { waitUntil: "networkidle2" }); await fill(p, "Email", email); await fill(p, "Password", "wrong-password-x"); await p.click(".auth form button"); await until(p, "Email or password is wrong");
     await p.evaluate(() => localStorage.clear()); await p.reload({ waitUntil: "networkidle2" });
     await fill(p, "Email", email); await fill(p, "Password", pw); await p.click(".auth form button");
-    await p.waitForFunction(() => location.pathname === "/pulse", { timeout: 20000 }); await p.waitForSelector(".progress", { timeout: 20000 });
+    await p.waitForFunction(() => location.pathname === "/citizen", { timeout: 20000 }); await p.goto(BASE + "/pulse", { waitUntil: "networkidle2" }); await p.waitForSelector(".progress", { timeout: 20000 });
   });
   await test(size, "hero-loop-officer-and-citizen", async ({ p, problems }) => {
     await p.goto(BASE + "/report", { waitUntil: "networkidle2" });
     await p.type("textarea", `Qa test ${size}: a deep pothole outside the library gate, bikes are skidding.`); await p.select(".two select", "Tollygunge"); await click(p, "Send report");
-    await until(p, "Listen", 60000); const id = (await text(p)).match(/AW-[A-F0-9]{10}/)[0];
+    await p.waitForSelector(".result.ok", { timeout: 90000 }); const id = (await text(p)).match(/AW-[A-F0-9]{10}/)[0];
     await noSideways(p, "report-result", problems);
     const o = await browser.createBrowserContext(), q = await o.newPage(); await q.setViewport({ width: SIZES[size][0], height: SIZES[size][1] });
     if (process.env.PASS) await q.goto(`${BASE}/judge/${process.env.PASS}`, { waitUntil: "domcontentloaded" });
@@ -102,7 +102,7 @@ for (const size of (process.env.SIZES || "desktop,tablet,phone").split(",")) {
     await q.waitForFunction((i) => document.querySelector(".detail h3")?.textContent === i, { timeout: 20000 }, id);
     await noSideways(q, "control", problems); await q.screenshot({ path: `test-output/${size}-control-detail.png` });
     await click(q, "Mark in progress"); await until(q, "Citizen told"); await click(q, "Mark closed"); await q.waitForFunction(() => /open to objection/i.test(document.querySelector(".detail .state")?.textContent || ""), { timeout: 40000 });
-    for (const tab of ["Metrics", "Voice campaigns", "Voice command"]) { await click(q, tab); await wait(1500); await noSideways(q, tab, problems); await q.screenshot({ path: `test-output/${size}-control-${tab.replace(/ /g, "-")}.png` }); }
+    for (const tab of ["Metrics", "Knowledge base", "Voice campaigns", "Voice command"]) { await q.evaluate((t) => [...document.querySelectorAll(`button[data-tab="${t}"]`)].find((b) => b.offsetParent || b.closest(".tabbar")).click(), tab); await wait(1500); await noSideways(q, tab, problems); await q.screenshot({ path: `test-output/${size}-control-${tab.replace(/ /g, "-")}.png` }); }
     await o.close();
     await p.goto(BASE + "/pulse", { waitUntil: "networkidle2" }); await until(p, "hours left to object"); await click(p, "Object: not fixed"); await until(p, "In progress");
   });

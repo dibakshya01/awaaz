@@ -12,6 +12,11 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   return body as T;
 }
 
+/** Call inside a tap so later, unprompted lines are allowed to play (iPhone). */
+export function unlockAudio() { const a = (player ??= new Audio()); a.src = SILENCE; a.play().catch(() => {}); }
+export function playClip(url: string) { const a = (player ??= new Audio()); a.onended = null; a.src = url; a.play().catch(() => {}); }
+export const hushAudio = () => player?.pause();
+
 /** Fetch server-generated speech and play it. */
 let player: HTMLAudioElement | undefined;
 const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
