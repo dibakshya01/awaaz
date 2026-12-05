@@ -1,0 +1,73 @@
+import { Firestore, FieldValue } from "@google-cloud/firestore";
+import { Storage } from "@google-cloud/storage";
+import { config } from "./config";
+import type { Metric, Ticket } from "./types";
+
+let _db: Firestore | undefined;
+let _storage: Storage | undefined;
+export const db = () => (_db ??= new Firestore({ projectId: config.project || undefined, ignoreUndefinedProperties: true }));
+const storage = () => (_storage ??= new Storage({ projectId: config.project || undefined }));
+
+export const newId = (prefix: string) => `${prefix}-${crypto.randomUUID().replace(/-/g, "").slice(0, 10).toUpperCase()}`;
+
+export async function listTickets(limit = 500): Promise<Ticket[]> {
+  const snap = await db().collection("tickets").orderBy("createdAt", "desc").limit(limit).get();
+  return snap.docs.map((d) => d.data() as Ticket);
+}
+export async function getTicket(id: string): Promise<Ticket | null> {
+  const d = await db().collection("tickets").doc(id).get();
+  return d.exists ? (d.data() as Ticket) : null;
+}
+export async function clusterTickets(key: string): Promise<Ticket[]> {
+  const snap = await db().collection("tickets").where("clusterKey", "==", key).limit(200).get();
+  return snap.docs.map((d) => d.data() as Ticket);
+}
+
+/** Read-modify-write inside a transaction so concurrent officer and citizen actions cannot clobber state. */
+export async function mutateTicket(id: string, fn: (t: Ticket) => Ticket): Promise<Ticket> {
+  const ref = db().collection("tickets").doc(id);
+  return db().runTransaction(async (tx) => {
+    const d = await tx.get(ref);
+    if (!d.exists) throw new HttpError(404, "Ticket not found");
+    const next = fn(d.data() as Ticket);
+    next.updatedAt = new Date().toISOString();
+    tx.set(ref, next);
+    tx.set(db().collection("grievances").doc(next.grievanceId), { status: next.status, updatedAt: next.updatedAt }, { merge: true });
+    return next;
+  });
+}
+
+export async function saveMetric(m: Metric) {
+  console.log(JSON.stringify({ severity: "INFO", message: "model_call", ...m }));
+  try { await db().collection("metrics").add(m); } catch (e) { console.error("metric_write_failed", (e as Error).message); }
+}
+export async function listMetrics(limit = 1000): Promise<Metric[]> {
+  const snap = await db().collection("metrics").orderBy("createdAt", "desc").limit(limit).get();
+  return snap.docs.map((d) => d.data() as Metric);
+}
+
+/** Global daily cap: a public, no-login URL must not be able to drain the credits. */
+export async function takeDailySlot(): Promise<boolean> {
+  const ref = db().collection("counters").doc(new Date().toISOString().slice(0, 10));
+  return db().runTransaction(async (tx) => {
+    const used = ((await tx.get(ref)).data()?.submissions as number) || 0;
+    if (used >= config.dailyCallCap) return false;
+    tx.set(ref, { submissions: FieldValue.increment(1) }, { merge: true });
+    return true;
+  });
+}
+
+export async function putMedia(path: string, data: Buffer, mime: string): Promise<string | undefined> {
+  if (!config.mediaBucket) return undefined;
+  try {
+    await storage().bucket(config.mediaBucket).file(path).save(data, { contentType: mime, resumable: false });
+    return path;
+  } catch (e) { console.error("media_write_failed", (e as Error).message); return undefined; }
+}
+export async function getMedia(path: string): Promise<{ data: Buffer; mime: string }> {
+  const file = storage().bucket(config.mediaBucket).file(path);
+  const [[data], [meta]] = await Promise.all([file.download(), file.getMetadata()]);
+  return { data, mime: meta.contentType || "application/octet-stream" };
+}
+
+export class HttpError extends Error { constructor(public status: number, message: string) { super(message); } }

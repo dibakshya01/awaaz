@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest";
+import { checkPasscode, issueSession, verifySession } from "@/lib/auth";
+import { cluster } from "@/lib/campaigns";
+import { canTransition, TRANSITIONS } from "@/lib/lifecycle";
+import { costUsd } from "@/lib/pricing";
+import { clusterFrequency, clusterKey, priorityScore, rank } from "@/lib/priority";
+import { localRedact } from "@/lib/safety";
+import { percentile } from "@/lib/stats";
+import { downsample } from "@/lib/client";
+
+const now = Date.parse("2026-12-05T12:00:00Z");
+const t = (o: object) => ({ clusterKey: "road|pothole|gariahat", status: "Routed" as const, createdAt: "2026-12-04T00:00:00Z", severity: 3, supporters: [] as string[], ...o });
+
+describe("priority engine", () => {
+  it("is severity x ln(1 + frequency)", () => {
+    expect(priorityScore(4, 1)).toBeCloseTo(4 * Math.log(2), 2);
+    expect(priorityScore(5, 0)).toBe(0);
+  });
+  it("counts open reports and supporters inside the window only", () => {
+    const f = clusterFrequency([t({}), t({ supporters: ["a", "b"] }), t({ status: "Closed" }), t({ createdAt: "2026-09-01T00:00:00Z" })], now);
+    expect(f.get("road|pothole|gariahat")).toBe(4);
+  });
+  it("ranks a frequent moderate issue above a lone severe one when the maths says so", () => {
+    const many = Array.from({ length: 9 }, () => t({}));
+    const lone = t({ clusterKey: "x", severity: 4 });
+    expect(rank([lone, ...many], now)[0].clusterKey).toBe("road|pothole|gariahat");
+  });
+  it("builds stable cluster keys", () => expect(clusterKey("road", "pothole", "Park Street")).toBe("road|pothole|park-street"));
+});
+
+describe("ticket state machine", () => {
+  it("walks the closed loop", () => { expect(canTransition("New", "Routed")).toBe(true); expect(canTransition("Resolved", "Closed")).toBe(true); expect(canTransition("Resolved", "InProgress")).toBe(true); });
+  it("refuses shortcuts", () => { expect(canTransition("New", "Resolved")).toBe(false); expect(TRANSITIONS.Closed).toEqual([]); });
+});
+
+describe("officer sessions", () => {
+  it("accepts only an unexpired, correctly signed token", () => {
+    const tok = issueSession("s3cret", now);
+    expect(verifySession(tok, "s3cret", now)).toBe(true);
+    expect(verifySession(tok, "other", now)).toBe(false);
+    expect(verifySession(tok.replace(/\.[^.]+\./, ".9999999999999."), "s3cret", now)).toBe(false);
+    expect(verifySession(tok, "s3cret", now + 9 * 3600_000)).toBe(false);
+    expect(verifySession(undefined, "s3cret", now)).toBe(false);
+  });
+  it("never accepts a passcode when none is configured", () => expect(checkPasscode("")).toBe(false));
+});
+
+describe("privacy backstop", () => {
+  it("removes phone numbers in Latin and Devanagari digits, emails and Aadhaar-like ids", () => {
+    expect(localRedact("call 98300 12345 or a.b@x.in")).toBe("call [PHONE_NUMBER] or [EMAIL_ADDRESS]");
+    expect(localRedact("नंबर ९८३००१२३४५ है")).toContain("[PHONE_NUMBER]");
+    expect(localRedact("id 1234 5678 9012")).toContain("[ID_NUMBER]");
+    expect(localRedact("ward 63, 3 days")).toBe("ward 63, 3 days");
+  });
+});
+
+describe("metrics", () => {
+  it("uses nearest-rank percentiles", () => { expect(percentile([5, 1, 3, 2, 4], 50)).toBe(3); expect(percentile([1, 2], 95)).toBe(2); expect(percentile([], 50)).toBeNull(); });
+  it("prices by modality at the regional rate", () => {
+    expect(costUsd({ inputTokens: 1_000_000, audioTokens: 0, imageTokens: 0, outputTokens: 0, thoughtTokens: 0 }, "gemini-3.5-flash-lite", "asia-south1")).toBeCloseTo(0.33);
+    expect(costUsd({ inputTokens: 1_000_000, audioTokens: 1_000_000, imageTokens: 0, outputTokens: 1_000_000, audioOutputTokens: 1_000_000, thoughtTokens: 0 }, "gemini-3.8-live", "asia-south1")).toBeCloseTo(15);
+  });
+});
+
+describe("voice clustering and audio", () => {
+  it("groups similar vectors, largest first", () => expect(cluster([[1, 0], [0, 1], [0.05, 1], [0, 0.9]])).toEqual([[1, 2, 3], [0]]));
+  it("downsamples 48 kHz to 16 kHz", () => expect(downsample(new Float32Array(4800).fill(0.5), 48000)).toHaveLength(1600));
+});

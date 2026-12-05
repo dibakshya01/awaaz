@@ -1,0 +1,27 @@
+import { HttpError } from "./store";
+
+export const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
+  Response.json(data, { status, headers: { "cache-control": "no-store", ...headers } });
+
+export function fail(e: unknown) {
+  if (e instanceof HttpError) return json({ error: e.message }, e.status);
+  console.error("unhandled", e);
+  return json({ error: "Something went wrong. Please try again." }, 500);
+}
+
+/** Rejects cross-site state changes made with the officer cookie. */
+export function sameOrigin(req: Request) {
+  const origin = req.headers.get("origin");
+  if (origin && new URL(origin).host !== req.headers.get("host")) throw new HttpError(403, "Cross-origin request refused");
+}
+
+const hits = new Map<string, number[]>();
+export function rateLimit(req: Request, bucket: string, max: number, windowMs = 60_000) {
+  const ip = req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "local";
+  const key = `${bucket}:${ip}`, now = Date.now();
+  const recent = (hits.get(key) || []).filter((t) => now - t < windowMs);
+  if (recent.length >= max) throw new HttpError(429, "Too many requests. Please wait a minute.");
+  recent.push(now);
+  hits.set(key, recent);
+  if (hits.size > 5000) hits.clear();
+}

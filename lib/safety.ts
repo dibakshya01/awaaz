@@ -1,0 +1,57 @@
+import { config } from "./config";
+import { gcpPost } from "./gcp";
+
+const INFO_TYPES = ["PHONE_NUMBER", "EMAIL_ADDRESS", "PERSON_NAME", "INDIA_AADHAAR_INDIVIDUAL", "INDIA_PAN_INDIVIDUAL", "CREDIT_CARD_NUMBER", "PASSPORT"];
+export const REDACTION_UNAVAILABLE = "[withheld: redaction unavailable]";
+
+/** Local backstop for Indian phone numbers, Aadhaar-like digit runs and emails. */
+export function localRedact(text: string): string {
+  return text
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[EMAIL_ADDRESS]")
+    .replace(/(?<![\p{N}])\p{Nd}{4}[ -]?\p{Nd}{4}[ -]?\p{Nd}{4}(?![\p{N}])/gu, "[ID_NUMBER]")
+    .replace(/(?<![\p{N}])(?:\+?91[ -]?)?\p{Nd}{5}[ -]?\p{Nd}{5}(?![\p{N}])/gu, "[PHONE_NUMBER]");
+}
+
+/** Redacts several strings in one DLP call. Fails closed: never returns unredacted text on error. */
+export async function redact(texts: string[]): Promise<{ texts: string[]; count: number; ms: number; ok: boolean }> {
+  const started = Date.now();
+  if (!texts.some((t) => t.trim())) return { texts, count: 0, ms: 0, ok: true };
+  try {
+    const res = await gcpPost<{ item: { table: { rows: { values: { stringValue?: string }[] }[] } }; overview?: { transformationSummaries?: { results?: { count?: string }[] }[] } }>(
+      `https://dlp.googleapis.com/v2/projects/${config.project}/locations/${config.dlpLocation}/content:deidentify`,
+      {
+        item: { table: { headers: [{ name: "text" }], rows: texts.map((t) => ({ values: [{ stringValue: localRedact(t) }] })) } },
+        inspectConfig: { infoTypes: INFO_TYPES.map((name) => ({ name })), minLikelihood: "POSSIBLE" },
+        deidentifyConfig: { infoTypeTransformations: { transformations: [{ primitiveTransformation: { replaceWithInfoTypeConfig: {} } }] } },
+      },
+      config.project,
+    );
+    const out = res.item.table.rows.map((r) => r.values[0]?.stringValue ?? "");
+    const count = out.join(" ").match(/\[[A-Z_]{4,}\]/g)?.length ?? 0;
+    return { texts: out, count, ms: Date.now() - started, ok: true };
+  } catch (e) {
+    console.error("dlp_failed", (e as Error).message);
+    return { texts: texts.map((t) => (t.trim() ? REDACTION_UNAVAILABLE : t)), count: 0, ms: Date.now() - started, ok: false };
+  }
+}
+
+export type ScreenResult = { status: "clean" | "blocked" | "unavailable" | "skipped"; ms: number | null };
+
+/** Model Armor screen for prompt injection and jailbreak attempts on inbound text. */
+export async function screen(text: string): Promise<ScreenResult> {
+  if (!text.trim()) return { status: "skipped", ms: null };
+  if (!config.armorTemplate) return { status: "unavailable", ms: null };
+  const started = Date.now();
+  try {
+    const res = await gcpPost<{ sanitizationResult?: { filterResults?: Record<string, { piAndJailbreakFilterResult?: { matchState?: string } }> } }>(
+      `https://modelarmor.${config.armorLocation}.rep.googleapis.com/v1/projects/${config.project}/locations/${config.armorLocation}/templates/${config.armorTemplate}:sanitizeUserPrompt`,
+      { userPromptData: { text } },
+      config.project,
+    );
+    const pi = res.sanitizationResult?.filterResults?.pi_and_jailbreak?.piAndJailbreakFilterResult?.matchState;
+    return { status: pi === "MATCH_FOUND" ? "blocked" : "clean", ms: Date.now() - started };
+  } catch (e) {
+    console.error("model_armor_failed", (e as Error).message);
+    return { status: "unavailable", ms: Date.now() - started };
+  }
+}

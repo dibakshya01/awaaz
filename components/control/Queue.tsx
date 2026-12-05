@@ -1,0 +1,65 @@
+"use client";
+import { useState } from "react";
+import { ago, api, playFrom, shrinkImage } from "@/lib/client";
+import { STATE_LABEL, TRANSITIONS } from "@/lib/lifecycle";
+import { label, WARDS } from "@/lib/taxonomy";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+export default function Queue({ d, reload }: { d: any; reload: () => void }) {
+  const [ward, setWard] = useState(""), [state, setState] = useState("open"), [sel, setSel] = useState("");
+  const rows = d.queue.filter((t: any) => (!ward || t.ward === ward) && (state === "all" || (state === "open" ? !["Resolved", "Closed"].includes(t.status) : t.status === state)));
+  const t = d.queue.find((x: any) => x.id === sel) || rows[0];
+  const open = d.queue.filter((x: any) => x.frequency > 0 && (!ward || x.ward === ward));
+  const maxF = Math.max(5, ...open.map((x: any) => x.frequency));
+  return (<div className="split">
+    <div>
+      <div className="card matrix"><b>Priority matrix · severity × frequency</b>
+        <svg viewBox="0 0 420 220">
+          {[1, 2, 3, 4, 5].map((s) => <g key={s}><line x1="30" x2="410" y1={200 - (s - 1) * 45} y2={200 - (s - 1) * 45} /><text x="12" y={204 - (s - 1) * 45}>{s}</text></g>)}
+          {open.map((x: any) => <circle key={x.id} cx={40 + ((x.frequency - 1) / (maxF - 1)) * 360} cy={200 - (x.severity - 1) * 45 + ((x.id.charCodeAt(4) % 9) - 4) * 1.6} r={t?.id === x.id ? 9 : 6} className={`s${x.severity} ${t?.id === x.id ? "sel" : ""}`} onClick={() => setSel(x.id)}><title>{x.id} {x.summary}</title></circle>)}
+          <text x="330" y="218">frequency →</text>
+        </svg>
+      </div>
+      <div className="row"><select value={ward} onChange={(e) => setWard(e.target.value)}><option value="">All wards</option>{WARDS.map((w) => <option key={w}>{w}</option>)}</select>
+        <select value={state} onChange={(e) => setState(e.target.value)}><option value="open">Open</option><option value="all">All</option><option value="Resolved">Resolved</option><option value="Closed">Closed</option></select><span className="muted small">{rows.length} tickets</span></div>
+      <div className="queue">{rows.map((x: any) => <button key={x.id} className={`card issue ${t?.id === x.id ? "sel" : ""}`} onClick={() => setSel(x.id)}>
+        <span className={`score s${x.severity}`}>{x.priorityScore || "–"}</span>
+        <span className="grow"><b>{label(x.subCategory)} · {x.ward}</b><span className="clip">{x.summary}</span><span className="muted small">{x.id} · {x.department} · {ago(x.createdAt)}{(x.seed || x.synthetic) && " · sample data"}</span></span>
+        <span className={`state ${x.status}`}>{x.emergency && "⚠ "}{STATE_LABEL[x.status as keyof typeof STATE_LABEL]}</span>
+      </button>)}</div>
+    </div>
+    {t ? <Detail key={t.id} t={t} reload={reload} /> : <p className="muted">Nothing here.</p>}
+  </div>);
+}
+
+function Detail({ t, reload }: { t: any; reload: () => void }) {
+  const [note, setNote] = useState(""), [after, setAfter] = useState<Blob | null>(null), [busy, setBusy] = useState(false), [msg, setMsg] = useState(""), [blocked, setBlocked] = useState<any>(null);
+  const move = async (to: string, override = false) => {
+    setBusy(true); setMsg("");
+    const f = new FormData(); f.set("to", to); f.set("note", note); if (after) f.set("after", after, "after.jpg"); if (override) f.set("override", "true");
+    try {
+      const r = await api<any>(`/api/ticket/${t.id}/status`, { method: "POST", body: f });
+      if (r.blocked) setBlocked(r.blocked); else { setBlocked(null); setNote(""); setAfter(null); setMsg(`Citizen told (${r.update.channel} ${r.update.delivery}): ${r.update.message}`); reload(); }
+    } catch (e) { setMsg((e as Error).message); }
+    setBusy(false);
+  };
+  return (<aside className="card detail">
+    <div className="between"><h3>{t.id}</h3><span className={`state ${t.status}`}>{STATE_LABEL[t.status as keyof typeof STATE_LABEL]}</span></div>
+    <p className="big">{t.summary}</p>
+    {t.transcript && <blockquote>{t.transcript}</blockquote>}
+    <div className="pills"><span>severity {t.severity} (model {t.modelSeverity})</span><span>{t.frequency || 0} voice(s)</span><span>{t.sentiment}</span><span>{t.language}</span>{t.emergency && <span className="bad">emergency</span>}{t.redactions > 0 && <span>{t.redactions} redacted</span>}</div>
+    <p><b>{t.department}</b>{t.collaborators?.length > 0 && ` + ${t.collaborators.join(", ")}`} · due {t.slaDueAt?.slice(0, 16).replace("T", " ")} UTC<br /><span className="muted small">{t.routingReason}</span></p>
+    <div className="photos">{t.hasStoredPhoto && <figure><img src={`/api/ticket/${t.id}/media?kind=image`} alt="Citizen photo" /><figcaption>before</figcaption></figure>}{t.hasAfterPhoto && <figure><img src={`/api/ticket/${t.id}/media?kind=after`} alt="Resolution photo" /><figcaption>after</figcaption></figure>}</div>
+    {t.verification && <p className={`verdict ${t.verification.verdict}`}>Photo check: {t.verification.verdict.replace("_", " ")} · {t.verification.reason}{t.verification.officerOverride && " (officer override)"}</p>}
+    {t.agentTrace?.length > 0 && <details><summary>Agent trace ({t.agentTrace.length})</summary><ul className="steps">{t.agentTrace.map((s: any, i: number) => <li key={i}><code>{s.tool}</code> {s.result}</li>)}</ul></details>}
+    <details><summary>Lifecycle</summary><ul className="steps">{t.lifecycle.map((l: any, i: number) => <li key={i}><code>{l.state}</code> {l.by} · {ago(l.at)} {l.note}</li>)}</ul></details>
+    {t.updates?.length > 0 && <div className="update"><p>{t.updates.at(-1).message}</p><button className="chip" onClick={() => playFrom(`/api/ticket/${t.id}/speech`).catch((e) => setMsg(e.message))}>▶ Hear the callback</button></div>}
+    {TRANSITIONS[t.status as keyof typeof TRANSITIONS].length > 0 && <div className="form">
+      <label className="field">Note to citizen<input value={note} maxLength={400} onChange={(e) => setNote(e.target.value)} /></label>
+      {t.status === "InProgress" && <label className="field">Resolution photo (Gemini checks it)<input type="file" accept="image/*" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { try { setAfter(await shrinkImage(f)); } catch (x) { setMsg((x as Error).message); } } }} /></label>}
+      <div className="row">{TRANSITIONS[t.status as keyof typeof TRANSITIONS].map((s) => <button key={s} className="btn primary" disabled={busy} onClick={() => move(s)}>{busy ? "…" : s === "InProgress" && t.status === "Resolved" ? "Reopen" : `Mark ${STATE_LABEL[s].toLowerCase()}`}</button>)}</div>
+      {blocked && <div className="verdict not_fixed"><p>Gemini does not think this is fixed: {blocked.reason}</p><button className="btn" onClick={() => move("Resolved", true)}>Override and resolve (recorded)</button></div>}
+    </div>}
+    {msg && <p className="muted">{msg}</p>}
+  </aside>);
+}
