@@ -3,6 +3,8 @@ import { checkPasscode, issueSession, verifySession } from "@/lib/auth";
 import { centre, cluster } from "@/lib/campaigns";
 import { canTransition, TRANSITIONS } from "@/lib/lifecycle";
 import { costUsd } from "@/lib/pricing";
+import { hydrate } from "@/lib/store";
+import { officerView } from "@/lib/views";
 import { clusterFrequency, clusterKey, priorityScore, rank } from "@/lib/priority";
 import { localRedact } from "@/lib/safety";
 import { percentile } from "@/lib/stats";
@@ -26,6 +28,13 @@ describe("priority engine", () => {
     expect(rank([lone, ...many], now)[0].clusterKey).toBe("road|pothole|gariahat");
   });
   it("builds stable cluster keys", () => expect(clusterKey("road", "pothole", "Park Street")).toBe("road|pothole|park-street"));
+});
+
+describe("officer view", () => {
+  it("survives a typed report that was stored without media", () => {
+    const stored = { id: "AW-1", clusterKey: "x", status: "Routed" as const, severity: 3, createdAt: "2026-12-05T00:00:00Z" };
+    expect(officerView({ ...hydrate(stored), frequency: 1, priorityScore: 2 }).hasStoredPhoto).toBe(false);
+  });
 });
 
 describe("ticket state machine", () => {

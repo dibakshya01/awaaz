@@ -10,11 +10,15 @@ const storage = () => (_storage ??= new Storage({ projectId: config.project || u
 
 export const newId = (prefix: string) => `${prefix}-${crypto.randomUUID().replace(/-/g, "").slice(0, 10).toUpperCase()}`;
 
+/** Firestore drops empty or absent maps and arrays; every reader gets a complete ticket. */
+export const hydrate = (t: Partial<Ticket>): Ticket =>
+  ({ ...t, media: t.media ?? {}, supporters: t.supporters ?? [], collaborators: t.collaborators ?? [], updates: t.updates ?? [], lifecycle: t.lifecycle ?? [], agentTrace: t.agentTrace ?? [] }) as Ticket;
+
 let ticketCache: { at: number; rows: Promise<Ticket[]> } | undefined;
 /** Newest tickets, cached briefly because dashboards poll. Writes on this instance clear the cache. */
 export function listTickets(limit = 3000): Promise<Ticket[]> {
   if (!ticketCache || Date.now() - ticketCache.at > 4000) {
-    const rows = db().collection("tickets").orderBy("createdAt", "desc").limit(limit).get().then((s) => s.docs.map((d) => d.data() as Ticket));
+    const rows = db().collection("tickets").orderBy("createdAt", "desc").limit(limit).get().then((s) => s.docs.map((d) => hydrate(d.data() as Ticket)));
     rows.catch(() => (ticketCache = undefined));
     ticketCache = { at: Date.now(), rows };
   }
@@ -23,11 +27,11 @@ export function listTickets(limit = 3000): Promise<Ticket[]> {
 export const ticketsChanged = () => { ticketCache = undefined; };
 export async function getTicket(id: string): Promise<Ticket | null> {
   const d = await db().collection("tickets").doc(id).get();
-  return d.exists ? (d.data() as Ticket) : null;
+  return d.exists ? hydrate(d.data() as Ticket) : null;
 }
 export async function clusterTickets(key: string): Promise<Ticket[]> {
   const snap = await db().collection("tickets").where("clusterKey", "==", key).limit(200).get();
-  return snap.docs.map((d) => d.data() as Ticket);
+  return snap.docs.map((d) => hydrate(d.data() as Ticket));
 }
 
 /** Read-modify-write inside a transaction so concurrent officer and citizen actions cannot clobber state. */
@@ -36,7 +40,7 @@ export async function mutateTicket(id: string, fn: (t: Ticket) => Ticket): Promi
   const out = await db().runTransaction(async (tx) => {
     const d = await tx.get(ref);
     if (!d.exists) throw new HttpError(404, "Ticket not found");
-    const next = fn(d.data() as Ticket);
+    const next = fn(hydrate(d.data() as Ticket));
     next.updatedAt = new Date().toISOString();
     tx.set(ref, next);
     tx.set(db().collection("grievances").doc(next.grievanceId), { status: next.status, updatedAt: next.updatedAt }, { merge: true });
