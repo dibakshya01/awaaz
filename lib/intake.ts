@@ -65,7 +65,7 @@ export async function intake(input: IntakeInput, emit: (e: IntakeEvent) => void 
     event: "understood",
     classification: { type: c.type, subCategory: c.subCategory, language: c.language, sentiment: c.sentiment, hazard: c.hazard, modelSeverity: c.modelSeverity, transcript, summary, citizenSummary, photoObservation, photoMatchesReport: c.photoMatchesReport, wardMentioned: c.wardMentioned, confidence: c.confidence },
     redactions: red.count,
-    guard: { redaction: red.ok ? "ok" : "unavailable", screening: spokenScreen.status },
+    guard: { redaction: red.ok ? "ok" : "unavailable", screening: spokenScreen.status === "skipped" ? noteScreen.status : spokenScreen.status },
     ms: { classified: u.classifiedMs, model: u.llmMs, redaction: red.ms, screening: armorMs, endToEnd: understoodMs },
   });
 
