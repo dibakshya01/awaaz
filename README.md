@@ -49,8 +49,8 @@ Firestore: tickets, grievances, campaigns, metrics, notifications · private Clo
 
 | | |
 |---|---|
-| Time to classification, spoken report | median 1.0 s over 12 test reports (target 1.5 s) |
-| End to end, spoken report to understood | median 1.7 s, slowest 2.3 s in that batch |
+| Time to classification, spoken report | median 1.2 s over 24 test reports (target 1.5 s) |
+| End to end, spoken report to understood | median 1.7 s, slowest 2.3 s in a separate batch of 12 |
 | Live voice reply | median about 0.8 s across test turns |
 | Model cost to understand one spoken report | about $0.001 at list price |
 | Scale replay | 500 synthetic voice notes in five languages, no failures, 6 concurrent |

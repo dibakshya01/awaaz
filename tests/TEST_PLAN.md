@@ -79,12 +79,13 @@ The browser and abuse suites call real Google Cloud services and create records 
 | 2 | Hostile requests (`abuse.mjs`) | 40 of 40 pass locally, including disguised uploads, forged cookies, cross-site posts and rate limits |
 | 3 | Browser flows at 1440, 820, 390 px | first run 7 of 12; fixed a hidden-new-ticket bug and test timing; now 18 of 18 |
 | 4 | Independent adversarial security review | 15 findings. Fixed: disguised-HTML photo (stored XSS), email to arbitrary addresses, shared daily quota, demo officer powers and session revocation, Google account takeover path, anonymous id in URLs, limiter reset, voice session hogging, model-only state changes, body size limits, socket errors. Accepted for the prototype: per-instance limits, anonymous identities can be rotated |
-| 5 | Independent adversarial correctness review | 15 findings. Fixed: officer could close tickets, latency figure distorted by noise, stale repair photo after reopen, ticket panel jumping, duplicate tickets after late failures, callback failure hiding a transition, microphone left open, spoken ward ignored, priority double counting, mixed cost definitions, stale audio, demo logout losing reports, overstated claims. Open: Control Room filters cover the top and recent tickets (exact ticket id always works) |
+| 5 | Independent adversarial correctness review | 15 findings. Fixed: officer could close tickets, latency figure distorted by noise, stale repair photo after reopen, ticket panel jumping, duplicate tickets after late failures, callback failure hiding a transition, microphone left open, spoken ward ignored, priority double counting, mixed cost definitions, stale audio, demo logout losing reports, overstated claims. Control Room filters then covered only top and recent tickets (fixed in round 9) |
 | 6 | Live deployment (5 Dec) | 36 of 36 hostile checks (password cases run only locally); 13 of 15 browser flows; live citizen voice call and the officer Confirm step verified. The two misses, and one on a rerun, were the demo-request form answering 429: its limit of 4 requests per 10 minutes per address, confirmed in the logs. The same flow passes on desktop and locally at all sizes |
 
 | 7 | Browser microphone and latency (5 Dec night) | spoken English and Bengali reports and a live call through the real recorder with a simulated microphone; 12 spoken reports: classification median 1.0 s, no errors |
 
 | 8 | Email callback on the live site (5 Dec night) | a report with an approved address: routing and In progress emails both marked sent and confirmed in the inbox |
+| 9 | Reviewer pass and open allowance (6 Dec) | 21 unit tests; 44 of 44 hostile checks and 18 of 18 browser flows locally; 40 of 40 hostile checks live; visitor versus reviewer checked live, plus one live voice call each. Live browser flows: 9 of 10, the miss being the demo-request form's rate limit after repeated runs |
 
 ### Still needs a human
 
