@@ -552,3 +552,56 @@ input[type=file]::file-selector-button{font:inherit;font-size:14px;font-weight:5
 .vtags{display:flex;flex-wrap:wrap;gap:6px}.vtags em{font-style:normal;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--well);color:var(--muted);text-transform:capitalize}
 .vtags .st.support{background:var(--ok-soft);color:var(--ok)}.vtags .st.oppose{background:var(--crit-soft);color:var(--crit)}.vtags .st.mixed{background:var(--warn-soft);color:var(--warn)}
 @media(max-width:700px){.shares{grid-template-columns:1fr}.qlist>div{grid-template-columns:1fr;gap:4px}}
+
+/* ── Report result as a trace: each stage hangs off one rail ── */
+.trace{position:relative}
+.trace .result{position:relative;margin-left:44px;padding:18px 20px}
+.trace .result::before{content:"";position:absolute;left:-27px;top:44px;bottom:-18px;width:2px;border-radius:2px;background:var(--line-2)}
+.trace .result:last-child::before{display:none}
+.tdot{position:absolute;left:-44px;top:10px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--glass,#fff);border:1px solid var(--line);box-shadow:var(--raise,none);color:var(--action)}
+.tdot .gl{width:17px;height:17px}.result.ok .tdot{color:var(--ok);border-color:var(--ok)}
+.tstep{display:block;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.trace .big{margin:0 0 8px}.trace .big small{display:block;font-size:13px;font-weight:500;color:var(--muted);letter-spacing:0}
+.trace blockquote{margin:10px 0;padding:10px 14px;border-radius:14px;background:var(--well);box-shadow:var(--well-in);font-size:15px;line-height:1.55;border:0}
+.tphoto{display:flex;gap:8px;font-size:13px;color:var(--muted)}.tphoto .gl{flex:0 0 16px;width:16px;height:16px;margin-top:2px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:14px 0 10px}
+.facts div{padding:9px 12px;border-radius:12px;background:var(--well)}.facts dt{font-size:11px;color:var(--muted)}.facts dd{margin:2px 0 0;font-size:14px;font-weight:600}
+.facts .bad{background:var(--crit-soft)}.facts .bad dd{color:var(--crit)}
+.timing{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0;font-size:12px;color:var(--muted)}.timing b{color:var(--ink);font-variant-numeric:tabular-nums}
+.tticket h3{margin:0;font-variant-numeric:tabular-nums}
+.pscore{display:grid;justify-items:center;padding:6px 14px;border-radius:14px;background:var(--well);box-shadow:var(--well-in);line-height:1.1}
+.pscore b{font-size:20px;color:var(--action);font-variant-numeric:tabular-nums}.pscore small{font-size:11px;color:var(--muted)}
+.trace .steps li{display:flex;gap:10px;align-items:flex-start}.trace .steps li>.gl{flex:0 0 16px;width:16px;height:16px;margin-top:2px;color:var(--ok)}
+.trace .steps li b{display:block;font-size:13px}.trace .steps li>span:last-child{font-size:13px;line-height:1.5;color:var(--muted)}.trace .steps li b{color:var(--ink)}
+.trace .btn .gl{width:16px;height:16px}
+@media(max-width:520px){.trace .result{margin-left:0;padding-top:44px}.trace .result::before{display:none}.tdot{left:16px;top:10px;width:28px;height:28px}.tstep{position:absolute;left:52px;top:17px;margin:0}}
+
+/* ── City questions (citizen) ── */
+.askmeta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:12px;color:var(--muted)}
+.askmeta b{flex:1 1 100%;font-size:13px;color:var(--ink)}.askmeta span{display:inline-flex;align-items:center;gap:3px}.askmeta .gl{width:12px;height:12px}
+.ask .chip .gl{width:14px;height:14px}
+.heardback{display:flex;gap:10px;margin-top:10px;padding:12px 14px;border-radius:14px;background:var(--ok-soft)}
+.heardback>.gl{flex:0 0 18px;width:18px;height:18px;color:var(--ok)}.heardback p{margin:2px 0 6px;font-size:14px}
+.live.support{background:var(--ok-soft);color:var(--ok)}.live.oppose{background:var(--crit-soft);color:var(--crit)}.live.mixed,.live.connecting{background:var(--warn-soft);color:var(--warn)}
+.live.listening{background:var(--ok-soft);color:var(--ok)}.live.speaking{background:color-mix(in srgb,var(--action) 12%,transparent);color:var(--action)}
+.live.listening::before,.live.speaking::before,.live.connecting::before{animation:livedot 1.4s ease-in-out infinite}
+
+/* ── Live call: a stage that shows who is talking ── */
+.stage{position:relative}
+.callbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;margin-bottom:10px;font-size:12px}
+.ctime{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
+.clat{display:inline-flex;align-items:center;gap:4px;color:var(--muted)}.clat .gl{width:13px;height:13px}
+.eq{display:flex;align-items:center;justify-content:center;gap:5px;height:44px;margin-bottom:6px}
+.eq i{width:4px;border-radius:999px;background:var(--line-2);height:6px;transition:height .12s ease-out,background .3s}
+.stage.listening .eq i{background:var(--ok);height:calc(6px + var(--lv,0)*34px*(1 - (var(--n) - 4)*(var(--n) - 4)/22))}
+.stage.speaking .eq i{background:var(--action);animation:eq 1s ease-in-out infinite;animation-delay:calc(var(--n)*-.13s)}
+.stage.connecting .eq i{background:var(--warn);animation:eq 1.6s ease-in-out infinite;animation-delay:calc(var(--n)*.1s)}
+@keyframes eq{0%,100%{height:8px}50%{height:calc(38px - (var(--n) - 4)*(var(--n) - 4)*1.4px)}}
+@media(prefers-reduced-motion:reduce){.stage .eq i{animation:none!important;height:14px}}
+.toolcard{align-self:stretch;padding:10px 14px;border-radius:14px;background:var(--well);box-shadow:var(--well-in);font-size:13px;animation:enter .3s var(--enter)}
+.toolcard .thead{display:flex;align-items:center;gap:6px;font-weight:600;color:var(--ink)}.toolcard .thead .gl{width:15px;height:15px;color:var(--ok)}
+.toolcard .thead em{margin-left:auto;font-style:normal;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ok)}
+.toolcard.failed .thead .gl,.toolcard.failed .thead em{color:var(--crit)}
+.toolcard dl,.cargs{display:grid;gap:3px;margin:8px 0 0}.toolcard dl div,.cargs div{display:grid;grid-template-columns:120px 1fr;gap:10px}
+.toolcard dt,.cargs dt{color:var(--muted);font-size:12px}.toolcard dd,.cargs dd{margin:0;overflow-wrap:anywhere}
+.cargs{margin:8px 0 10px;font-size:13px}

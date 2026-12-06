@@ -24,6 +24,7 @@ const SAMPLES = [
   ["tap", "No water", "There has been no water supply in our building since yesterday morning.", "Dum Dum"],
 ];
 
+const LANG_NAME: Record<string, string> = { en: "English", hi: "Hindi", bn: "Bengali", ta: "Tamil", mr: "Marathi" };
 export default function Report() {
   const { lang } = useLang();
   const [audio, setAudio] = useState<Blob | null>(null), [photo, setPhoto] = useState<Blob | null>(null), [preview, setPreview] = useState(""), [fromVideo, setFromVideo] = useState(false);
@@ -158,19 +159,21 @@ export default function Report() {
       <p className="muted small">{t("consent", lang)}</p>
       <button type="button" className="btn primary wide" disabled={busy || !ready} onClick={() => send()}>{busy ? "Working…" : t("send", lang)}</button>
     </div>
-    <div ref={out}>
-      {u && <div className="card result"><h3>Understood</h3>
-        <p className="big">{label(c.type)} · {label(c.subCategory)}</p>
+    <div ref={out} className="trace">
+      {u && <div className="card result"><i className="tdot"><Glyph name="spark" /></i><span className="tstep">Understood</span>
+        <p className="big">{label(c.subCategory)}<small>{label(c.type)}</small></p>
         {c.transcript && <blockquote>{c.transcript}</blockquote>}
         <p>{c.citizenSummary}</p>
-        {c.photoObservation && <p className="muted"><Glyph name="camera" /> {c.photoObservation}</p>}
-        <div className="pills"><span>{c.language.toUpperCase()}</span><span>{c.sentiment}</span>{c.hazard && <span className="bad">hazard</span>}<span>{u.redactions} item(s) redacted</span><span>screen: {u.guard.screening}</span></div>
-        <p className="muted small">Classified in {ms(u.ms.classified)} · model {ms(u.ms.model)} · redaction {ms(u.ms.redaction)} · end to end {ms(u.ms.endToEnd)}</p>
+        {c.photoObservation && <p className="tphoto"><Glyph name="camera" /><span>{c.photoObservation}</span></p>}
+        <dl className="facts"><div><dt>Language</dt><dd>{LANG_NAME[c.language] || c.language.toUpperCase()}</dd></div><div><dt>Tone</dt><dd>{label(c.sentiment)}</dd></div><div className={c.hazard ? "bad" : ""}><dt>Hazard</dt><dd>{c.hazard ? "Yes, urgent" : "No"}</dd></div><div><dt>Personal details hidden</dt><dd>{u.redactions}</dd></div><div><dt>Safety screen</dt><dd>{label(String(u.guard.screening))}</dd></div></dl>
+        <p className="timing"><span><b>{ms(u.ms.classified)}</b> to classify</span><span><b>{ms(u.ms.model)}</b> model</span><span><b>{ms(u.ms.redaction)}</b> redaction</span><span><b>{ms(u.ms.endToEnd)}</b> end to end</span></p>
       </div>}
-      {tk && <div className="card result"><h3>Ticket {tk.ticketId}</h3><p>Priority <b>{tk.priorityScore}</b> = severity {severity} × ln(1 + {tk.frequency})</p></div>}
-      {(steps.length > 0 || (busy && tk)) && <div className="card result"><h3>Routing agent</h3><ul className="steps">{steps.map((s, i) => <li key={i}><code>{s.tool}</code> {s.result}</li>)}{busy && <li className="muted">thinking…</li>}</ul></div>}
-      {done && <div className="card result ok"><h3>{done.ticket.department}</h3><p className="big">{done.acknowledgement}</p>
-        <div className="row"><button className="btn primary" onClick={() => playFrom(`/api/ticket/${done.ticket.id}/speech?i=${done.ticket.updates.length - 1}`).catch((e) => setErr(e.message))}>▶ {t("listen", lang)}</button><Link className="btn" href="/pulse">{t("mine", lang)}</Link></div>
+      {tk && <div className="card result tticket"><i className="tdot"><Glyph name="inbox" /></i><span className="tstep">Ticket opened</span>
+        <div className="between"><h3>Ticket {tk.ticketId}</h3><span className="pscore"><b>{tk.priorityScore}</b><small>priority</small></span></div>
+        <p className="muted small">Priority = severity {severity} × ln(1 + {tk.frequency} {tk.frequency === 1 ? "report" : "reports"} of this issue). More neighbours reporting lifts it.</p></div>}
+      {(steps.length > 0 || (busy && tk)) && <div className="card result"><i className="tdot"><Glyph name="route" /></i><span className="tstep">Routing agent</span><ul className="steps">{steps.map((s, i) => <li key={i}><Glyph name="check" /><span><b>{label(s.tool)}</b>{s.result}</span></li>)}{busy && <li className="muted"><span className="spin" /><span>Thinking…</span></li>}</ul></div>}
+      {done && <div className="card result ok"><i className="tdot"><Glyph name="check" /></i><span className="tstep">Sent to {done.ticket.department}</span><p className="big">{done.acknowledgement}</p>
+        <div className="row"><button className="btn primary" onClick={() => playFrom(`/api/ticket/${done.ticket.id}/speech?i=${done.ticket.updates.length - 1}`).catch((e) => setErr(e.message))}><Glyph name="volume" /> {t("listen", lang)}</button><Link className="btn" href="/pulse">{t("mine", lang)}</Link></div>
         <div className="row"><a className="chip" target="_blank" rel="noopener" href={calendarLink(`Awaaz ${done.ticket.id}: fix due`, `${done.ticket.department}. ${done.acknowledgement}`, done.ticket.slaDueAt)}><Glyph name="calendar" /> Add deadline to Google Calendar</a>
           <a className="chip" target="_blank" rel="noopener" href={`https://wa.me/?text=${encodeURIComponent(`I reported a civic problem on Awaaz (${done.ticket.id}). If it affects you too, tap "Me too": ${typeof location === "undefined" ? "" : location.origin}/pulse`)}`}>Share on WhatsApp</a></div>
       </div>}

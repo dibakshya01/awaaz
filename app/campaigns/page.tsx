@@ -29,15 +29,15 @@ export default function Campaigns() {
     {!list ? <p className="muted">Loading…</p> : !list.length && <p className="muted">No questions right now.</p>}
     <div className="asks">{list?.map((c, i) => <div key={c.id} className={`card ask ${open === c.id ? "open" : ""}`} style={{ ["--i" as string]: i }}>
       <span className="askicon" aria-hidden="true"><Glyph name={ICONS.find(([re]) => re.test(`${c.title} ${c.questions.en}`))?.[1] ?? "speech"} /></span>
-      <small className="muted">{c.title} · {c.ward} · {c.responseCount} voice(s)</small>
+      <span className="askmeta"><b>{c.title}</b><span><Glyph name="pin" />{c.ward}</span><span><Glyph name="speech" />{c.responseCount} {c.responseCount === 1 ? "voice" : "voices"}</span></span>
       <p className="big">{c.questions[lang]}</p>
-      <div className="row"><button className="chip" onClick={() => playFrom(`/api/campaigns/${c.id}/speech?lang=${lang}`).catch((e) => setErr(e.message))}>▶ {t("listen", lang)}</button>
+      <div className="row"><button className="chip" onClick={() => playFrom(`/api/campaigns/${c.id}/speech?lang=${lang}`).catch((e) => setErr(e.message))}><Glyph name="volume" /> {t("listen", lang)}</button>
         <button className="btn primary" onClick={() => { setOpen(open === c.id ? "" : c.id); setAudio(null); }}>{t("answer", lang)}</button></div>
       {open === c.id && <div className="form"><p className="muted small">Not sure what to say? For example: “Move it, but give the vendors a place nearby.”</p><Recorder onAudio={(b) => { setAudio(b); setErr(""); }} onStart={() => setErr("")} max={30}
           side={<div className="reccol"><button type="button" className={`plane ${audio ? "ready" : ""}`} disabled={!audio || busy} onClick={() => send(c.id)} aria-label="Send my voice">{busy ? <span className="spin" /> : <svg viewBox="0 0 24 24"><path d="M3.4 20.6 21.6 12 3.4 3.4 3 10l11 2-11 2Z" /></svg>}</button><span className="reclabel">Send</span></div>} />
         <label className="field">{t("ward", lang)}<select value={ward} onChange={(e) => setWard(e.target.value)}>{WARDS.map((w) => <option key={w}>{w}</option>)}</select></label>
         </div>}
-      {got[c.id] && <div className="update"><p>✓ Heard: {got[c.id].summary}</p><p className="muted small">stance: {got[c.id].stance}</p></div>}
+      {got[c.id] && <div className="heardback"><Glyph name="check" /><div><b>Heard and counted</b><p>{got[c.id].summary}</p><span className={`live ${got[c.id].stance}`}>{got[c.id].stance}</span></div></div>}
     </div>)}</div>
   </div>);
 }
