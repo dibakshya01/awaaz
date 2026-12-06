@@ -1352,3 +1352,7 @@ header.top nav a{position:relative}header.top nav a.here{color:var(--action)}hea
 .skel{height:150px;border-radius:20px;margin:8px 0;background:linear-gradient(100deg,var(--bg-alt) 30%,var(--surface) 50%,var(--bg-alt) 70%);background-size:220% 100%;animation:shimmer 1.3s linear infinite;border:1px solid var(--line-2)}
 @keyframes shimmer{to{background-position:-220% 0}}
 @media(prefers-reduced-motion:reduce){.skel{animation:none}.navline{display:none}}
+.locline{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0;font-size:13.5px;color:var(--muted)}.locline .gl{width:16px;height:16px;flex:none}
+.locline.ok{color:var(--ok)}.locline.warn{color:var(--warn);background:var(--warn-soft);border-radius:14px;padding:10px 12px}.locline.warn span{flex:1;min-width:200px}
+.locspin{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--action);animation:locrot .8s linear infinite;flex:none}@keyframes locrot{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.locspin{animation:none}}

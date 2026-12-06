@@ -9,7 +9,8 @@ import Guide from "@/components/Guide";
 import Recorder from "@/components/Recorder";
 import { useLang } from "@/components/Shell";
 import { citizenId, joinWav, ms, playClip, playFrom, shrinkImage, unlockAudio } from "@/lib/client";
-import { calendarLink, mapEmbed, mapLink, mapQuery, nearestWard } from "@/lib/geo";
+import { calendarLink, mapEmbed, mapLink, mapQuery, wardFor } from "@/lib/geo";
+import { cachedFix, locate as getFix, permission } from "@/lib/location";
 import { t } from "@/lib/i18n";
 import { photoGps, videoFrame } from "@/lib/media";
 import { PROMPTS, LANG_INDEX, type PromptKey } from "@/lib/prompts";
@@ -33,7 +34,8 @@ export default function Report() {
   const [emailsYou, setEmailsYou] = useState(false), [voice, setVoice] = useState(true);
   useEffect(() => { fetch("/api/auth").then((r) => r.json()).then((a) => setEmailsYou(!!a.emailsYou)).catch(() => {}); setVoice(localStorage.getItem("awaaz_voice") !== "off"); }, []);
   const [severity, setSeverity] = useState(3), [ward, setWard] = useState(""), [email, setEmail] = useState(""), [note, setNote] = useState("");
-  const [geo, setGeo] = useState<{ lat: number; lng: number } | null>(null), [geoNote, setGeoNote] = useState(""), [locating, setLocating] = useState(false);
+  const [geo, setGeo] = useState<{ lat: number; lng: number } | null>(null), [geoNote, setGeoNote] = useState(""), [locating, setLocating] = useState(false), [locState, setLocState] = useState<"finding" | "found" | "denied" | "off">("finding");
+  const wardTouched = useRef(false), locWait = useRef<Promise<unknown> | null>(null);
   const [busy, setBusy] = useState(false), [err, setErr] = useState(""), [round, setRound] = useState(0);
   const [need, setNeed] = useState<{ need: "ward" | "details" | "question"; heard: string } | null>(null), [hint, setHint] = useState<PromptKey | null>(null), [sample, setSample] = useState("");
   const [u, setU] = useState<any>(null), [tk, setTk] = useState<any>(null), [steps, setSteps] = useState<any[]>([]), [done, setDone] = useState<any>(null);
@@ -51,11 +53,13 @@ export default function Report() {
     let once = false; const go = () => { if (once) return; once = true; send(o); };
     say(k, go); setTimeout(go, 8000);
   };
-  const goWhere = () => { const v = latest.current; if (v.geo || v.ward) finish(v.geo ? "located" : "sending"); else { setFlow("where"); say("where"); } };
+  const goWhere = async () => { if (!latest.current.geo && locWait.current) await Promise.race([locWait.current, new Promise((r) => setTimeout(r, 4000))]); const v = latest.current; if (v.geo || v.ward) finish(v.geo ? "located" : "sending"); else { setFlow("where"); say("where"); } };
   /** Anything the person changes makes the last complaint about it stale. */
   const fresh = () => { setErr(""); setNeed(null); setHint(null); };
 
   const send = async (override: { ward?: string; audio?: Blob; geo?: { lat: number; lng: number } } = {}) => {
+    // The position is found automatically; give it a moment to arrive before the report goes.
+    if (!latest.current.geo && locWait.current) await Promise.race([locWait.current, new Promise((r) => setTimeout(r, 4000))]);
     const { photo, sharePhoto, severity, email, note } = latest.current, ward = override.ward ?? latest.current.ward, geo = override.geo ?? latest.current.geo;
     const audio = override.audio ?? latest.current.audio;
     if (busy || (!audio && !note.trim())) return;
@@ -98,7 +102,7 @@ export default function Report() {
     setBusy(false);
   };
 
-  const pickWard = (w: string) => { setWard(w); if (flow === "where") finish("sending", { ward: w }); else send({ ward: w }); };
+  const pickWard = (w: string) => { wardTouched.current = true; setWard(w); if (flow === "where") finish("sending", { ward: w }); else send({ ward: w }); };
   const useSample = (s: string[]) => { fresh(); setFlow(""); turns.current = []; setReplying(false); setAudio(null); setRound((n) => n + 1); setNote(s[2]); setWard(s[3]); setSample(s[1]); };
   const addMedia = async (file: File) => {
     fresh();
@@ -114,16 +118,24 @@ export default function Report() {
   const samplePhoto = async () => addMedia(new File([await (await fetch("/samples/pothole-before.jpg")).blob()], "sample.jpg", { type: "image/jpeg" }));
   function place(at: { lat: number; lng: number }, how: string, quiet = false) {
     setGeo(at); latest.current.geo = at;
-    const near = nearestWard(at.lat, at.lng);
-    if (near) { setWard(near); latest.current.ward = near; }
-    if (!quiet && flow === "where" && near) finish("located", { geo: at, ward: near });
-    setGeoNote(near ? `Location ${how}. Nearest sample ward: ${near}.` : `Location ${how}. It is outside the pilot's sample wards, so please pick one.`);
+    const w = wardFor(at.lat, at.lng), chosen = wardTouched.current ? latest.current.ward : w.ward;
+    if (!wardTouched.current) { setWard(w.ward); latest.current.ward = w.ward; }
+    if (!quiet && flow === "where") finish("located", { geo: at, ward: chosen });
+    setGeoNote(w.inside ? `Location found ${how}. Ward: ${w.ward}. Only the department sees the exact spot.` : `Location found ${how}. The pilot's sample wards are in Kolkata, so this goes under the closest one, ${w.ward}. Only the department sees the exact spot.`);
   }
-  const locate = () => {
-    fresh(); setLocating(true);
-    if (!navigator.geolocation) { setLocating(false); return setGeoNote("This browser cannot share a location. Pick the ward instead."); }
-    navigator.geolocation.getCurrentPosition((p) => { setLocating(false); place({ lat: p.coords.latitude, lng: p.coords.longitude }, "added"); }, () => { setLocating(false); setGeoNote("Location was not shared. Picking the ward is enough."); }, { enableHighAccuracy: true, timeout: 10_000 });
+  /** Finds the person automatically. The browser asks for permission once; only a refusal leads to a nudge. */
+  const autoLocate = async () => {
+    setLocating(true); setLocState("finding"); setGeoNote("");
+    const perm = await permission();
+    if (perm === "unsupported") { setLocState("off"); setLocating(false); setGeoNote("This browser cannot share a location, so please pick the ward."); return; }
+    if (perm === "denied") { setLocState("denied"); setLocating(false); return; }
+    const run = getFix().then((f) => { place(f, "automatically", true); setLocState("found"); })
+      .catch((e: { code?: number }) => { if (e?.code === 1) setLocState("denied"); else { setLocState("off"); setGeoNote("Could not find you just now. Pick the ward below, or try again."); } })
+      .finally(() => setLocating(false));
+    locWait.current = run; await run;
   };
+  const locate = () => { fresh(); autoLocate(); };
+  useEffect(() => { const c = cachedFix(); if (c) { place(c, "automatically", true); setLocState("found"); } else autoLocate(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const audio = heldAudio, ready = !!audio || !!note.trim();
   latest.current = { ...latest.current, audio, photo, sharePhoto, severity, email, note, ward, geo };
   /** A spoken answer to Asha: join it to the earlier turns and send at once, with no extra tap. */
@@ -187,12 +199,14 @@ export default function Report() {
         <div className="between muted small"><span>{t("sev1", lang)}</span><span>{t("sev5", lang)}</span></div>
       </fieldset>
       <div className="two">
-        <label className="field">{t("ward", lang)}<select value={ward} onChange={(e) => { fresh(); setWard(e.target.value); }}><option value="">Hear it from my voice</option>{WARDS.map((w) => <option key={w}>{w}</option>)}</select></label>
+        <label className="field">{t("ward", lang)}<select value={ward} onChange={(e) => { fresh(); wardTouched.current = true; setWard(e.target.value); latest.current.ward = e.target.value; }}><option value="">Hear it from my voice</option>{WARDS.map((w) => <option key={w}>{w}</option>)}</select></label>
         <label className="field">{t("email", lang)}<input type="email" value={email} onChange={(e) => { fresh(); setEmail(e.target.value); }} placeholder="you@example.com" /><span className="muted small">{emailsYou ? "Reviewer access: updates for this report are emailed to this address." : "Pilot: email reaches approved test inboxes; everyone sees updates here."}</span></label>
       </div>
       <div className="where">
-        <button type="button" className="chip" disabled={locating} onClick={locate}>{locating ? "Finding you…" : <><Glyph name="pin" /> {geo ? "Update my location" : "Use my location"}</>}</button>
-        {geoNote && <p className="muted small">{geoNote}</p>}
+        {locState === "finding" && <p className="locline" role="status"><i className="locspin" aria-hidden="true" />Finding your location automatically…</p>}
+        {locState === "found" && geoNote && <p className="locline ok" role="status"><Glyph name="check" />{geoNote}</p>}
+        {locState === "denied" && <p className="locline warn" role="alert"><Glyph name="pin" /><span>Location is switched off for this site. Allow it in your browser, using the lock icon beside the address, and the spot is tagged automatically.</span><button type="button" className="chip" onClick={locate}>Try again</button></p>}
+        {locState === "off" && geoNote && <p className="locline warn" role="status"><span>{geoNote}</span><button type="button" className="chip" onClick={locate}>Try again</button></p>}
         {geo && <button type="button" className="chip" onClick={() => { setGeo(null); setGeoNote("Location removed. Only the ward will be sent."); }}>Remove location</button>}
         {(geo || ward) && <><iframe title="Map of the reported place" src={mapEmbed(mapQuery(geo ?? undefined, ward), geo ? 16 : 13)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" /><a className="small" href={mapLink(mapQuery(geo ?? undefined, ward))} target="_blank" rel="noopener">Open in Google Maps ↗</a></>}
       </div>

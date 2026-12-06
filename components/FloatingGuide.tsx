@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { GuideFace } from "@/components/Avatar";
 import { citizenId, hushAudio, openMic, playClip, unlockAudio, wavBlob } from "@/lib/client";
+import { quietFix } from "@/lib/location";
 import { useLang } from "./Shell";
 
 type Pos = { r: number; b: number };
@@ -41,7 +42,7 @@ export default function FloatingGuide({ where }: { where: string }) {
   const send = async (blob: Blob) => {
     setPhase("think"); setBusy(true); say({ text: "One moment…" }, true);
     try {
-      const f = new FormData(); f.set("audio", blob, "guide.wav"); f.set("lang", lang); f.set("where", where); f.set("mode", where.startsWith("/control") ? "officer" : "citizen"); f.set("last", last.current);
+      const fix = await quietFix(); const f = new FormData(); f.set("audio", blob, "guide.wav"); if (fix) { f.set("lat", String(fix.lat)); f.set("lng", String(fix.lng)); } f.set("lang", lang); f.set("where", where); f.set("mode", where.startsWith("/control") ? "officer" : "citizen"); f.set("last", last.current);
       const res = await fetch("/api/assist", { method: "POST", body: f, headers: { "x-citizen-id": citizenId() } });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j.error || "I could not answer just now.");
@@ -52,7 +53,7 @@ export default function FloatingGuide({ where }: { where: string }) {
   const confirm = async (p: NonNullable<Bubble>["pending"]) => {
     if (!p) return; setPhase("think"); setBusy(true); say({ text: "Doing it…" }, true);
     try {
-      const res = await fetch("/api/assist/confirm", { method: "POST", headers: { "content-type": "application/json", "x-citizen-id": citizenId() }, body: JSON.stringify({ name: p.name, args: p.args, lang, mode: where.startsWith("/control") ? "officer" : "citizen" }) });
+      const res = await fetch("/api/assist/confirm", { method: "POST", headers: { "content-type": "application/json", "x-citizen-id": citizenId() }, body: JSON.stringify({ ...(await quietFix().then((x) => (x ? { lat: x.lat, lng: x.lng } : {}))), name: p.name, args: p.args, lang, mode: where.startsWith("/control") ? "officer" : "citizen" }) });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j.error || "That did not work.");
       last.current = j.reply; say({ text: j.reply }); play(j.audio);

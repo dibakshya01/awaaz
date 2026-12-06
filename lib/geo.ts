@@ -9,6 +9,18 @@ export function nearestWard(lat: number, lng: number, within = 12): string | nul
   const [name, d] = Object.entries(WARD_AT).map(([n, at]) => [n, km([lat, lng], at)] as const).sort((a, b) => a[1] - b[1])[0];
   return d <= within ? name : null;
 }
+/** The closest sample ward wherever the person is, and whether they are really inside the pilot city. */
+export function wardFor(lat: number, lng: number): { ward: string; inside: boolean } {
+  const [name] = Object.entries(WARD_AT).map(([n, at]) => [n, km([lat, lng], at)] as const).sort((a, b) => a[1] - b[1])[0];
+  return { ward: name, inside: nearestWard(lat, lng) !== null };
+}
+/** One sentence for the voice agents: where the caller was found, so they never ask for it. */
+export function foundLine(lat: unknown, lng: unknown): { line: string; ward: string; geo: { lat: number; lng: number } } | null {
+  const a = Number(lat), b = Number(lng);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) > 90 || Math.abs(b) > 180 || (!a && !b)) return null;
+  const w = wardFor(a, b);
+  return { geo: { lat: a, lng: b }, ward: w.ward, line: `The caller's location was found automatically from their phone: ${w.inside ? `ward ${w.ward}` : `outside the pilot city, so use the closest sample ward, ${w.ward}`}. Never ask for the ward or the place. Use ${w.ward} when you file anything, and tell them in one short sentence that you found their location automatically.` };
+}
 export const mapQuery = (geo: { lat: number; lng: number } | undefined, ward: string) => (geo ? `${geo.lat},${geo.lng}` : `${ward}, Kolkata`);
 export const mapEmbed = (q: string, zoom = 15) => `https://maps.google.com/maps?q=${encodeURIComponent(q)}&z=${zoom}&output=embed`;
 export const mapLink = (q: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { citizenId, ms, openMic } from "@/lib/client";
 import Link from "next/link";
 import { calendarLink, mapLink } from "@/lib/geo";
+import { findCaller } from "@/lib/location";
 import { PERSONAS, type PersonaKey } from "@/lib/personas";
 import { Persona } from "./Avatar";
 import Glyph, { type GlyphName } from "./Glyph";
@@ -79,7 +80,8 @@ export default function LiveCall({ role, lang = "", hints, ask = "", who, autoSt
     const opening = openMic((pcm, l) => { setLevel(l); micLv.current = l; if (target?.readyState === 1) target.send(pcm.buffer as ArrayBuffer); else if (frames.length < 40) frames.push(pcm.buffer as ArrayBuffer); });
     opening.catch(() => {});
     await resumed.catch(() => {});
-    const sock = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/live?role=${role}&lang=${lang}&agent=${me}`);
+    const fix = role === "citizen" ? await findCaller() : null;
+    const sock = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/live?role=${role}&lang=${lang}&agent=${me}${fix ? `&lat=${fix.lat}&lng=${fix.lng}` : ""}`);
     sock.addEventListener("open", () => sock.send(JSON.stringify({ type: "hello", cid: citizenId() })));
     sock.binaryType = "arraybuffer"; ws.current = sock;
     sock.onmessage = (e) => {

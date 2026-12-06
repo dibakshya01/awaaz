@@ -58,6 +58,8 @@ function loud(buf) {
 
 async function bridge(ws, req, url) {
   const role = url.searchParams.get("role") === "officer" ? "officer" : "citizen";
+  // Where the phone says the caller is, found automatically by the page. Checked again on the server.
+  const here = { lat: Number(url.searchParams.get("lat")), lng: Number(url.searchParams.get("lng")) };
   const id = `LV-${randomUUID().slice(0, 8)}`;
   const headers = { "content-type": "application/json", "x-internal": process.env.INTERNAL_SECRET, cookie: req.headers.cookie || "", "x-forwarded-for": String(req.headers["x-forwarded-for"] || "") };
   const api = async (path, body) => {
@@ -83,7 +85,7 @@ async function bridge(ws, req, url) {
   headers["x-citizen-id"] = await hello;
 
   let cfg;
-  try { cfg = await api("session", { role, language: (url.searchParams.get("lang") || "").slice(0, 12), agent: (url.searchParams.get("agent") || "").slice(0, 12) }); }
+  try { cfg = await api("session", { role, language: (url.searchParams.get("lang") || "").slice(0, 12), agent: (url.searchParams.get("agent") || "").slice(0, 12), lat: here.lat, lng: here.lng }); }
   catch (e) { return fail(ws, e.public || "The voice agent could not start."); }
 
   const ai = new GoogleGenAI({ vertexai: true, project: cfg.project, location: cfg.location });
@@ -150,7 +152,7 @@ async function bridge(ws, req, url) {
         send(ws, { type: "tool", name: f.name, args: f.args, status: "running" });
         let result;
         if (NEEDS_CONFIRM.has(f.name) && !(await ask(f))) result = { error: "The person did not confirm. Nothing was changed." };
-        else try { result = (await api("tool", { role, name: f.name, args: f.args })).result; }
+        else try { result = (await api("tool", { role, name: f.name, args: f.args, lat: here.lat, lng: here.lng })).result; }
         catch (e) { result = { error: e.public || "The action failed" }; }
         active = Date.now();
         send(ws, { type: "tool", name: f.name, status: result?.error ? "failed" : "done", result });
