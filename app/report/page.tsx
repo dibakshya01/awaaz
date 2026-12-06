@@ -35,7 +35,7 @@ export default function Report() {
   const [busy, setBusy] = useState(false), [err, setErr] = useState(""), [round, setRound] = useState(0);
   const [need, setNeed] = useState<{ need: "ward" | "details" | "question"; heard: string } | null>(null), [hint, setHint] = useState<PromptKey | null>(null), [sample, setSample] = useState("");
   const [u, setU] = useState<any>(null), [tk, setTk] = useState<any>(null), [steps, setSteps] = useState<any[]>([]), [done, setDone] = useState<any>(null);
-  const out = useRef<HTMLDivElement>(null), photoInput = useRef<HTMLInputElement>(null), top = useRef<HTMLDivElement>(null);
+  const out = useRef<HTMLDivElement>(null), photoInput = useRef<HTMLInputElement>(null), camInput = useRef<HTMLInputElement>(null), vidInput = useRef<HTMLInputElement>(null), top = useRef<HTMLDivElement>(null);
   useEffect(() => { if (u) out.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [u]);
 
   const say = (k: PromptKey) => { setHint(k); if (voice) playClip(`/prompts/${k}-${lang}.mp3`); };
@@ -138,9 +138,10 @@ export default function Report() {
 
       <label className="field">{t("note", lang)}<textarea rows={2} maxLength={600} value={note} placeholder="Waterlogging, pothole, broken light, garbage…" onChange={(e) => { fresh(); setNote(e.target.value); }} /></label>
       <div className="field photo"><span>{t("photo", lang)} / video</span>
-        <input ref={photoInput} type="file" accept="image/*,video/*" aria-label={t("photo", lang)} onChange={(e) => { const f = e.target.files?.[0]; if (f) addMedia(f); e.target.value = ""; }} />
-        {preview && <><img src={preview} alt="" />{fromVideo && <span className="muted small">We send one frame from your video.</span>}<button type="button" className="chip" onClick={() => { fresh(); setPhoto(null); setPreview(""); }}>Remove</button></>}
-        {!preview && <button type="button" className="chip" onClick={samplePhoto}>Use a sample pothole photo (synthetic)</button>}
+        {[[photoInput, "image/*,video/*", undefined, t("photo", lang)], [camInput, "image/*", "environment", "Take a photo with the camera"], [vidInput, "video/*", "environment", "Record a video with the camera"]].map(([ref, accept, capture, name]) => <input key={name as string} ref={ref as React.RefObject<HTMLInputElement>} className="sr-file" type="file" accept={accept as string} capture={capture as "environment" | undefined} aria-label={name as string} tabIndex={-1} onChange={(e) => { const f = e.target.files?.[0]; if (f) addMedia(f); e.target.value = ""; }} />)}
+        {preview ? <figure className="shot"><img src={preview} alt="The picture that will be sent with your report" /><figcaption><span className="urgentpill ok"><Glyph name="check" />{fromVideo ? "One frame from your video" : "Photo ready"}</span><button type="button" className="chip" onClick={() => { fresh(); setPhoto(null); setPreview(""); }}>Remove</button></figcaption></figure>
+          : <><div className="mediatray"><button type="button" onClick={() => camInput.current?.click()}><i><Glyph name="camera" /></i><b>Take a photo</b><small>Opens the camera</small></button><button type="button" onClick={() => vidInput.current?.click()}><i><Glyph name="video" /></i><b>Record a video</b><small>We keep one clear frame</small></button><button type="button" onClick={() => photoInput.current?.click()}><i><Glyph name="image" /></i><b>From gallery</b><small>Photo or video</small></button></div>
+            <button type="button" className="chip" onClick={samplePhoto}>Use a sample pothole photo (synthetic)</button></>}
       </div>
       <fieldset className="field"><legend>{t("severity", lang)}</legend>
         <div className="sev">{[1, 2, 3, 4, 5].map((n) => <button type="button" key={n} className={severity === n ? `on s${n}` : ""} aria-pressed={severity === n} onClick={() => setSeverity(n)}>{n}</button>)}</div>

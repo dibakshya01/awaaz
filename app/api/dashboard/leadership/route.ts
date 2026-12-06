@@ -26,8 +26,19 @@ export async function GET(req: Request) {
       .filter((x) => x.fresh >= 3 || x.g.some((t) => t.emergency))
       .map((x) => ({ ticketId: x.g[0].id, type: x.g[0].type, subCategory: x.g[0].subCategory, ward: x.g[0].ward, fresh: x.fresh, open: x.g.length, emergency: x.g.some((t) => t.emergency) }))
       .sort((a, b) => Number(b.emergency) - Number(a.emergency) || b.fresh - a.fresh).slice(0, 5);
+    const open = tickets.filter(isOpen), late = (t: (typeof tickets)[number]) => !!t.slaDueAt && Date.parse(t.slaDueAt) < Date.now();
+    const count = <T,>(rows: T[], key: (t: T) => string) => rows.reduce<Record<string, number>>((m, t) => { const k = key(t) || "unknown"; m[k] = (m[k] || 0) + 1; return m; }, {});
+    const load = (key: (t: (typeof tickets)[number]) => string) => Object.entries(count(open, key)).map(([name, n]) => ({ name, open: n, overdue: open.filter((t) => key(t) === name && late(t)).length })).sort((a, b) => b.open - a.open);
+    const days = Array.from({ length: 14 }, (_, i) => new Date(Date.now() - (13 - i) * 86_400_000).toISOString().slice(0, 10));
+    const filed = count(tickets, (t) => t.createdAt.slice(0, 10));
+    const overview = {
+      status: count(tickets, (t) => t.status), wards: load((t) => t.ward), departments: load((t) => t.department), severity: count(open, (t) => String(t.severity)),
+      languages: count(tickets, (t) => t.language), channels: count(tickets, (t) => t.channel),
+      grid: Object.entries(count(open, (t) => `${t.ward}|${t.type}`)).map(([k, n]) => ({ ward: k.split("|")[0], type: k.split("|")[1], open: n })),
+      daily: days.map((day) => ({ day, filed: filed[day] || 0 })),
+    };
     return json({
-      queue: visible(ranked).map(queueRow), alerts, metrics: summarise(metrics.filter((m) => !m.synthetic)), replay: summarise(metrics.filter((m) => m.synthetic)), recent: metrics.slice(0, 40),
+      overview, queue: visible(ranked).map(queueRow), alerts, metrics: summarise(metrics.filter((m) => !m.synthetic)), replay: summarise(metrics.filter((m) => m.synthetic)), recent: metrics.slice(0, 40),
       totals: { total: tickets.length, open: tickets.filter(isOpen).length, closed: tickets.filter((t) => t.status === "Closed").length, resolved: tickets.filter((t) => t.status === "Resolved").length, overdue: tickets.filter((t) => isOpen(t) && t.slaDueAt && Date.parse(t.slaDueAt) < Date.now()).length, synthetic: tickets.filter((t) => t.synthetic || t.seed).length },
     });
   } catch (e) { return fail(e); }

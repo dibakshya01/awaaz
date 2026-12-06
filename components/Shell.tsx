@@ -15,9 +15,10 @@ export const useAuth = () => useContext(Auth);
 /** The city's own sections. Residents never see these, and the city never sees theirs in the same navigation. */
 export const CITY = [
   { tab: "queue", name: "Queue", short: "Queue", icon: "M4 4h7v9H4Zm9 0h7v5h-7ZM4 15h7v5H4Zm9-4h7v9h-7Z" },
+  { tab: "overview", name: "Overview", short: "Overview", icon: "M4 20V10M10 20V4M16 20v-7M21 20H3" },
   { tab: "knowledge", name: "Knowledge base", short: "Records", icon: "M4 5c3-1.500 6-1.500 8 .500 2-2 5-2 8-.500v14c-3-1.500-6-1.500-8 .500-2-2-5-2-8-.500Z" },
   { tab: "campaigns", name: "Voice campaigns", short: "Campaigns", icon: "M4 9v6h4l6 5V4L8 9Zm13-1v8a4.5 4.5 0 0 0 0-8Z" },
-  { tab: "voice", name: "Voice command", short: "Command", icon: "M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11Z" },
+  { tab: "voice", name: "Voice command", short: "Voice", icon: "M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11Z" },
   { tab: "metrics", name: "Metrics", short: "Metrics", icon: "M4 20V4h2v14h14v2Zm4-4v-6h3v6Zm5 0V7h3v9Z" },
 ];
 const Tab = createContext<{ tab: string; setTab: (t: string) => void }>({ tab: "queue", setTab: () => {} });

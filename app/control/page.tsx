@@ -5,6 +5,7 @@ import AgentCard from "@/components/AgentCard";
 import Campaigns from "@/components/control/Campaigns";
 import Knowledge from "@/components/control/Knowledge";
 import Metrics from "@/components/control/Metrics";
+import Overview from "@/components/control/Overview";
 import Queue from "@/components/control/Queue";
 import Glyph from "@/components/Glyph";
 import Guide from "@/components/Guide";
@@ -17,7 +18,8 @@ export default function Control() {
   const { user, ready, setUser } = useAuth();
   const officer = user?.role === "officer";
   const [d, setD] = useState<any>(null), [err, setErr] = useState("");
-  const { tab } = useCityTab();
+  const { tab, setTab } = useCityTab();
+  const [wardPick, setWardPick] = useState("");
   const [demo, setDemo] = useState(false), [entering, setEntering] = useState(false);
   useEffect(() => { if (ready && !officer) api<any>("/api/auth").then((a) => setDemo(!!a.demoOfficer)).catch(() => {}); }, [ready, officer]);
   const enter = async () => { setEntering(true); setErr(""); try { const r = await api<any>("/api/auth", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "demo", role: "officer" }) }); setUser(r.user); } catch (e) { setErr((e as Error).message); } setEntering(false); };
@@ -40,8 +42,9 @@ export default function Control() {
         <div className="card kpi"><i className="kico"><Glyph name="coin" /></i><b>{usd(d.metrics.totalCostUsd)}</b><span>{d.metrics.totalCalls} model calls</span></div>
         <div className="card kpi"><i className="kico"><Glyph name="mic" /></i><b>{u ? usd(u.avgCostUsd) : "–"}</b><span>to understand one spoken report</span></div>
       </div>
-      {d.alerts.length > 0 && <div className="alerts">{d.alerts.map((a: any) => <span key={a.ticketId} className={a.emergency ? "bad" : ""}>{a.emergency ? "⚠ Emergency" : "▲ Emerging"} · {a.subCategory.replace(/_/g, " ")} · {a.ward} · {a.open} open, {a.fresh} in 3 weeks</span>)}</div>}</>}
-      {tab === "queue" && <><AgentCard who="queue">Ask for priorities by voice, or work the list below. Try: open the top ticket, mark it in progress, attach a sample photo as proof, mark it closed.</AgentCard><Queue d={d} reload={load} /></>}
+      {d.alerts.length > 0 && <div className="alerts">{d.alerts.map((a: any) => <span key={a.ticketId} className={a.emergency ? "bad" : ""}><Glyph name={a.emergency ? "alert" : "pulse"} /><b>{a.emergency ? "Emergency" : "Emerging"}</b> {a.subCategory.replace(/_/g, " ")} · {a.ward} · {a.open} open, {a.fresh} in 3 weeks</span>)}</div>}</>}
+      {tab === "queue" && <><AgentCard who="queue">Ask for priorities by voice, or work the list below. Try: open the top ticket, mark it in progress, attach a sample photo as proof, mark it closed.</AgentCard><Queue d={d} reload={load} ward0={wardPick} /></>}
+      {tab === "overview" && <Overview d={d} open={(w) => { setWardPick(w); setTab("queue"); window.scrollTo(0, 0); }} />}
       {tab === "knowledge" && <><AgentCard who="knowledge">Ask what the rule is, or say the change you want. Nothing is added or altered until you tap Confirm.</AgentCard><Knowledge /></>}
       {tab === "campaigns" && <><AgentCard who="campaigns">Ask for results, or tell me the question you want to put to a ward. I read it back before launching.</AgentCard><Campaigns /></>}
       {tab === "voice" && <div className="narrow"><Guide title="Run the ward by voice">Tap the phone and ask. Anything that changes data waits for your Confirm tap.</Guide><LiveCall role="officer" who="voice" hints={["What are the top three priorities?", "How much have the AI calls cost so far?", "Which campaigns are running?"]} /></div>}

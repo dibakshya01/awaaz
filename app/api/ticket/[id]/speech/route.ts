@@ -10,9 +10,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     rateLimit(req, "speech", 20);
     const t = await getTicket((await params).id);
     if (!t) throw new HttpError(404, "Ticket not found");
-    if (!isOfficer(req) && citizenHash(req) !== t.citizenHash) throw new HttpError(403, "Not your report");
+    // The one-line summary is already public on Ward Pulse, so anyone may hear it. Updates stay with the reporter and officers.
+    const summary = new URL(req.url).searchParams.has("summary");
+    if (!summary && !isOfficer(req) && citizenHash(req) !== t.citizenHash) throw new HttpError(403, "Not your report");
     const i = Number(new URL(req.url).searchParams.get("i") ?? t.updates.length - 1);
-    const update = t.updates[i];
+    const update = summary ? { message: `${t.subCategory.replace(/_/g, " ")} in ${t.ward}. ${t.summary}` } : t.updates[i];
     if (!update) throw new HttpError(404, "No update yet");
     await spend(req, "speech");
     const wav = await speak(update.message, newId("REQ"));
