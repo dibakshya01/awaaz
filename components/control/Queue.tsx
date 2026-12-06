@@ -34,10 +34,10 @@ export default function Queue({ d, reload, ward0 = "" }: { d: any; reload: () =>
     <div>
       <div className="card matrix chart"><b>Priority matrix</b><span className="muted small">Severity against how many people reported it. One bubble per issue; tap one to open it.</span>
         <svg viewBox="0 0 420 220">
-          <rect className="zone" x="222" y="14" width="190" height="100" rx="10" /><text className="zl" x="404" y="30" textAnchor="end">act first</text><text x="6" y="12">severity</text>
+          <rect className="zone" x="222" y="14" width="190" height="100" rx="10" /><text className="zl" x="404" y="30" textAnchor="end">Act first</text><text x="6" y="12">Severity</text>
           {[1, 2, 3, 4, 5].map((s) => <g key={s}><line x1="30" x2="410" y1={196 - (s - 1) * 42} y2={196 - (s - 1) * 42} /><text x="12" y={200 - (s - 1) * 42}>{s}</text></g>)}
           {bubbles.map((b: any) => <circle key={b.top.id} cx={48 + (Math.sqrt(b.top.frequency - 1) / Math.sqrt(maxF - 1)) * 330} cy={196 - (b.severity - 1) * 42} r={Math.min(17, 3.5 + Math.sqrt(b.top.frequency) * 1.4)} className={`s${Math.round(b.severity)} ${t?.clusterKey === b.top.clusterKey ? "sel" : ""}`} onClick={() => setSel(b.top.id)}><title>{label(b.top.subCategory)} · {b.top.ward}: {b.top.frequency} voice(s), average severity {b.severity.toFixed(1)}, top score {b.top.priorityScore}</title></circle>)}
-          <text x="320" y="217">frequency →</text>
+          <text x="320" y="217">Frequency →</text>
         </svg>
       </div>
       <div className="qtools">
@@ -48,7 +48,7 @@ export default function Queue({ d, reload, ward0 = "" }: { d: any; reload: () =>
       <div className="queue">{rows.slice(0, 80).map((x: any) => <button key={x.id} className={`card issue ${t?.id === x.id ? "sel" : ""}`} onClick={() => setSel(x.id)}>
         <i className={`kind s${x.severity}`}><Glyph name={KIND[x.type] || "pin"} /></i>
         <span className="grow"><span className="phead"><b>{label(x.subCategory)}</b><span className="ptag"><Glyph name="pin" />{x.ward}</span>{x.emergency && <span className="urgentpill"><Glyph name="alert" />Emergency</span>}{x.objections > 0 && <span className="urgentpill warn">Objected</span>}</span><span className="clip">{x.summary}</span><span className="muted small">{x.id} · {x.department || "not routed"} · {ago(x.createdAt)}{(x.seed || x.synthetic) && " · sample data"}</span></span>
-        <span className="qside"><span className={`pscore s${x.severity}`} title="Priority = severity × ln(1 + reports)"><b>{x.priorityScore || "–"}</b><small>priority</small></span><span className={`state ${x.status}`}>{STATE_LABEL[x.status as keyof typeof STATE_LABEL]}</span></span>
+        <span className="qside"><span className={`pscore s${x.severity}`} title="Priority = severity × ln(1 + reports)"><b>{x.priorityScore || "–"}</b><small>Priority</small></span><span className={`state ${x.status}`}>{STATE_LABEL[x.status as keyof typeof STATE_LABEL]}</span></span>
       </button>)}</div>
     </div>
     {t ? <Loader key={t.id} id={t.id} version={t.updatedAt} reload={reload} /> : <p className="muted">Nothing here.</p>}

@@ -25,7 +25,7 @@ export default function Home() {
   useEffect(() => { fetch("/api/auth").then((r) => r.json()).then((a) => setReviewer(!!a.pass)).catch(() => {}); }, []);
   return (<div className="landing">
     <Reveal />
-    {reviewer && <div className="card reviewer" role="status"><b>Reviewer access is on.</b><span>Try both sides:</span><Link className="btn primary" href="/citizen">Try the resident side</Link><Link className="btn" href="/login?as=officer">Open the demo Control Room</Link></div>}
+    {reviewer && <div className="card reviewer" role="status"><i aria-hidden="true"><Glyph name="check" /></i><p><b>Reviewer access is on</b><span>Both sides are open to you. Pick one to start.</span></p><div><Link className="btn primary" href="/citizen">Resident side</Link><Link className="btn" href="/login?as=officer">Control Room</Link></div></div>}
     <section className="hero2">
       <div className="hero-copy">
         <p className="eyebrow">Voice-first grievance resolution for cities and the people in them</p>
@@ -41,10 +41,10 @@ export default function Home() {
     <Voices />
 
     {s && <div className="proof">
-      <div><b><Count to={s.voices} /></b><span>voices in the pilot ({s.sample} are synthetic sample data)</span></div>
-      <div><b>{ms(s.liveReplyMs)}</b><span>median live voice reply, measured</span></div>
-      <div><b>{s.costPerReportUsd == null ? "–" : `$${s.costPerReportUsd.toFixed(4)}`}</b><span>average model cost to understand a report</span></div>
-      <div><b>5</b><span>spoken languages replayed</span></div>
+      <div><b><Count to={s.voices} /></b><span>Voices in the pilot ({s.sample} are synthetic sample data)</span></div>
+      <div><b>{ms(s.liveReplyMs)}</b><span>Median live voice reply, measured</span></div>
+      <div><b>{s.costPerReportUsd == null ? "–" : `$${s.costPerReportUsd.toFixed(4)}`}</b><span>Average model cost to understand a report</span></div>
+      <div><b>5</b><span>Spoken languages replayed</span></div>
     </div>}
 
     <Showcase replyMs={ms(s?.liveReplyMs ?? null)} cost={s?.costPerReportUsd == null ? "–" : `$${s.costPerReportUsd.toFixed(4)}`} />

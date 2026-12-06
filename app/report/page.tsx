@@ -171,7 +171,7 @@ export default function Report() {
         <p className="timing"><span><b>{ms(u.ms.classified)}</b> to classify</span><span><b>{ms(u.ms.model)}</b> model</span><span><b>{ms(u.ms.redaction)}</b> redaction</span><span><b>{ms(u.ms.endToEnd)}</b> end to end</span></p>
       </div>}
       {tk && <div className="card result tticket"><i className="tdot"><Glyph name="inbox" /></i><span className="tstep">Ticket opened</span>
-        <div className="between"><h3>Ticket {tk.ticketId}</h3><span className="pscore"><b>{tk.priorityScore}</b><small>priority</small></span></div>
+        <div className="between"><h3>Ticket {tk.ticketId}</h3><span className="pscore"><b>{tk.priorityScore}</b><small>Priority</small></span></div>
         <p className="muted small">Priority = severity {severity} × ln(1 + {tk.frequency} {tk.frequency === 1 ? "report" : "reports"} of this issue). More neighbours reporting lifts it.</p></div>}
       {(steps.length > 0 || (busy && tk)) && <div className="card result"><i className="tdot"><Glyph name="route" /></i><span className="tstep">Routing agent</span><ul className="steps">{steps.map((s, i) => <li key={i}><Glyph name="check" /><span><b>{label(s.tool).replace(/sla/i, "deadline")}</b>{s.result}</span></li>)}{busy && <li className="muted"><span className="spin" /><span>Thinking…</span></li>}</ul></div>}
       {done && <div className="card result ok"><i className="tdot"><Glyph name="check" /></i><span className="tstep">Sent to {done.ticket.department}</span><p className="big">{done.acknowledgement}</p>

@@ -35,12 +35,12 @@ export default function Control() {
     {err && <p className="err">{err}</p>}
     {!d ? <p className="muted">Loading…</p> : <>
       {(tab === "queue" || tab === "metrics") && <><div className="stats six">
-        <div className="card kpi"><i className="kico"><Glyph name="inbox" /></i><b>{d.totals.open}</b><span>open · <em className={d.totals.overdue ? "late" : ""}>{d.totals.overdue} overdue</em></span></div>
-        <div className="card kpi"><i className="kico"><Glyph name="check" /></i><b>{d.totals.closed}</b><span>closed for good · {d.totals.resolved} in 48 h window</span></div>
-        <div className="card kpi"><i className="kico"><Glyph name="spark" /></i><b>{ms(u?.classifiedP50)}</b><span>classified p50 · e2e p95 {ms(u?.e2eP95)}</span></div>
-        <div className="card kpi"><i className="kico"><Glyph name="phone" /></i><b>{ms(live?.ttftP50)}</b><span>live voice reply p50</span></div>
+        <div className="card kpi"><i className="kico"><Glyph name="inbox" /></i><b>{d.totals.open}</b><span>Open · <em className={d.totals.overdue ? "late" : ""}>{d.totals.overdue} overdue</em></span></div>
+        <div className="card kpi"><i className="kico"><Glyph name="check" /></i><b>{d.totals.closed}</b><span>Closed for good · {d.totals.resolved} in 48 h window</span></div>
+        <div className="card kpi"><i className="kico"><Glyph name="spark" /></i><b>{ms(u?.classifiedP50)}</b><span>Classified p50 · e2e p95 {ms(u?.e2eP95)}</span></div>
+        <div className="card kpi"><i className="kico"><Glyph name="phone" /></i><b>{ms(live?.ttftP50)}</b><span>Live voice reply p50</span></div>
         <div className="card kpi"><i className="kico"><Glyph name="coin" /></i><b>{usd(d.metrics.totalCostUsd)}</b><span>{d.metrics.totalCalls} model calls</span></div>
-        <div className="card kpi"><i className="kico"><Glyph name="mic" /></i><b>{u ? usd(u.avgCostUsd) : "–"}</b><span>to understand one spoken report</span></div>
+        <div className="card kpi"><i className="kico"><Glyph name="mic" /></i><b>{u ? usd(u.avgCostUsd) : "–"}</b><span>To understand one spoken report</span></div>
       </div>
       {d.alerts.length > 0 && <div className="alerts">{d.alerts.map((a: any) => <span key={a.ticketId} className={a.emergency ? "bad" : ""}><Glyph name={a.emergency ? "alert" : "pulse"} /><b>{a.emergency ? "Emergency" : "Emerging"}</b> {a.subCategory.replace(/_/g, " ")} · {a.ward} · {a.open} open, {a.fresh} in 3 weeks</span>)}</div>}</>}
       {tab === "queue" && <><AgentCard who="queue">Ask for priorities by voice, or work the list below. Try: open the top ticket, mark it in progress, attach a sample photo as proof, mark it closed.</AgentCard><Queue d={d} reload={load} ward0={wardPick} /></>}

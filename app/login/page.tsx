@@ -65,9 +65,9 @@ function Login() {
         {mode === "register" && role === "officer" && input("activation", "Activation code (from your demo)", { type: "password", maxLength: 80, autoComplete: "off" })}
         <button className="btn primary wide" disabled={busy}>{busy ? "…" : mode === "login" ? "Log in" : "Create account"}</button>
       </form>
-      {info.googleClientId && <><p className="or"><span>or</span></p><div ref={gbtn} className="gbtn" /></>}
+      {info.googleClientId && <><p className="or"><span>Or</span></p><div ref={gbtn} className="gbtn" /></>}
       {err && <p className="err" role="alert">{err}</p>}
-      <p className="or"><span>just looking?</span></p>
+      <p className="or"><span>Just looking?</span></p>
       {role === "citizen" ? <button className="btn wide" disabled={busy} onClick={() => go({ action: "demo" }, "citizen")}>Continue as demo citizen</button>
         : info.demoOfficer ? <button className="btn wide" disabled={busy} onClick={() => go({ action: "demo" }, "officer")}>Enter as demo officer (for judges)</button> : <p className="muted small">The demo Control Room opens with the reviewer access link or code. Municipalities can ask for a demo from the home page.</p>}
       {info.gated && (info.pass ? <p className="muted small center-text">✓ Reviewer access is on.</p> : <form className="row" onSubmit={unlock}><input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Reviewer access code" aria-label="Reviewer access code" autoComplete="off" maxLength={40} /><button className="btn" disabled={!code.trim()}>Unlock</button></form>)}

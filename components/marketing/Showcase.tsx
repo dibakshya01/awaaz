@@ -44,7 +44,7 @@ function Routed() {
       <li><i><Glyph name="building" /></i><div><b>Drainage &amp; Sewerage</b><small>Owner assigned</small></div></li>
       <li><i><Glyph name="timer" /></i><div><b>Due in 72 hours</b><small>Deadline set</small></div></li>
     </ol>
-    <div className="lp-score"><b>10.67</b><span>priority = severity × ln(1 + reports)</span></div>
+    <div className="lp-score"><b>10.67</b><span>Priority = severity × ln(1 + reports)</span></div>
     <p className="lp-bubble out"><Wave />Your report has reached Drainage. It will be resolved within 72 hours.</p>
   </div>);
 }
@@ -148,7 +148,7 @@ function CityDemo() {
           <small>Priority matrix</small>
           <svg viewBox="0 0 100 100" preserveAspectRatio="none"><rect x="54" y="6" width="42" height="42" rx="4" className="hot" />{[25, 50, 75].map((y) => <line key={y} x1="4" x2="96" y1={y} y2={y} />)}</svg>
           {DOTS.map(([x, y, r, s], i) => <i key={i} className={`s${s}`} style={{ left: `${x}%`, top: `${y}%`, width: r * 2.4, height: r * 2.4, ["--i" as string]: i }} />)}
-          <em>act first</em>
+          <em>Act first</em>
         </div>
         <ul className="lp-queue">
           <li><span className="lp-kind"><Glyph name="pothole" /></span><div><b>Pothole · Gariahat</b><small>87 voices · Roads · due Dec 9</small></div><strong>17.9</strong></li>
@@ -167,7 +167,7 @@ function Built({ replyMs, cost }: { replyMs: string; cost: string }) {
     <div className="lp-bento">
       <Link href="/talk" className="lp-b wide">
         <div><span className="lp-ico"><Glyph name="phone" /></span><h3>A live voice agent</h3><p>Ask about a ticket, a certificate or an appointment and get an answer aloud. It files reports too, after reading them back to you.</p><b>Talk to Awaaz<ArrowIcon /></b></div>
-        <div className="lp-call" aria-hidden="true"><span className="lp-orb sm"><i /><i /><Glyph name="phone" /></span><Wave n={15} /><strong>{replyMs}</strong><small>median reply, measured</small></div>
+        <div className="lp-call" aria-hidden="true"><span className="lp-orb sm"><i /><i /><Glyph name="phone" /></span><Wave n={15} /><strong>{replyMs}</strong><small>Median reply, measured</small></div>
       </Link>
       <div className="lp-b">
         <span className="lp-ico"><Glyph name="speech" /></span><h3>Five languages, one line</h3><p>Speak in any of them or mix them. Replies come back in yours.</p>

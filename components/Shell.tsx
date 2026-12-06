@@ -63,13 +63,13 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           {!city && <select value={lang} onChange={(e) => setLang(e.target.value as UiLang)} aria-label="Language">{LANGS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>}
           {user ? <>{!marketing && officer && city && <Link className="chip switch" href="/citizen">View as resident</Link>}
               {(marketing || !officer) && <Link className="chip who-chip" href={officer ? "/control" : "/pulse"} title={user.org || user.name}>{officer ? "Control Room" : "Me"}<span>· {user.name}</span></Link>}
-              <button className="chip" onClick={logout}>Log out</button></> : ready && <Link className="btn primary sm" href="/login">Log in</Link>}
+              <button type="button" className="chip logout" onClick={logout} aria-label="Log out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10" /></svg><span>Log out</span></button></> : ready && <Link className="btn primary sm" href="/login">Log in</Link>}
         </div>
       </header>
       {!marketing && !city && path !== "/citizen" && <CitizenTabs lang={lang} />}
       {city && officer && <nav className="ctabs cityt" aria-label="City sections">{CITY.map((c) => <button key={c.tab} data-tab={c.name} className={tab === c.tab ? "on" : ""} aria-current={tab === c.tab ? "page" : undefined} onClick={() => setTab(c.tab)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={c.icon} /></svg><span>{c.name}</span></button>)}</nav>}
       <main id="main" className={marketing ? "mk" : ""}><Tab.Provider value={{ tab, setTab }}>{children}</Tab.Provider></main>
-      <footer><Link href="/">About Awaaz</Link> · Team Zero Trust on the rocks · Pilot prototype with sample wards · Built on Google Gemini and Google Cloud</footer>
+      <footer><nav aria-label="About"><Link href="/">About Awaaz</Link><Link href="/#how">How it works</Link><Link href="/#coverage">Coverage</Link><Link href="/#pricing">Plans</Link><Link href="/brochure">Brochure</Link></nav><p>Team Zero Trust on the rocks · Pilot prototype with sample wards · Built on Google Gemini and Google Cloud</p></footer>
       {!marketing && !city && <nav className="tabbar" aria-label="Resident sections">{[{ href: "/citizen", short: "Home", icon: HOME_ICON }, ...CITIZEN].map((c) => <Link key={c.href} href={c.href} className={path === c.href ? "on" : ""}><svg viewBox="0 0 24 24"><path d={c.icon} /></svg><span>{c.short}</span></Link>)}</nav>}
       {city && officer && <nav className="tabbar" aria-label="City sections">{CITY.map((c) => <button key={c.tab} data-tab={c.name} className={tab === c.tab ? "on" : ""} onClick={() => setTab(c.tab)}><svg viewBox="0 0 24 24"><path d={c.icon} /></svg><span>{c.short}</span></button>)}</nav>}
     </Auth.Provider></Ctx.Provider>
