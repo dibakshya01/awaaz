@@ -4,20 +4,13 @@ import { useEffect, useState } from "react";
 import Coverage from "@/components/marketing/Coverage";
 import VoiceConsole from "@/components/marketing/VoiceConsole";
 import { Count, Reveal, ScrollCue, Voices } from "@/components/marketing/Motion";
-import Glyph, { type GlyphName } from "@/components/Glyph";
+import Glyph from "@/components/Glyph";
 import { ArrowIcon, MicIcon } from "@/components/Icons";
-import { Insight, Pipeline } from "@/components/marketing/Pipeline";
+import Showcase from "@/components/marketing/Showcase";
 import { useLang } from "@/components/Shell";
 import { ms } from "@/lib/client";
 import { t } from "@/lib/i18n";
 
-const CHANNELS = [
-  ["Citizen → Government", "Speak a complaint with a photo. It becomes a routed ticket.", "/report", "Report by voice", "mic"],
-  ["Government → Citizen", "A live voice agent for tickets, certificates and appointments.", "/talk", "Talk to Awaaz", "phone"],
-  ["Citizen → Citizen", "See what neighbours raised and add your voice.", "/pulse", "Ward Pulse", "pulse"],
-  ["Voice campaigns", "The city asks aloud. People answer aloud. Themes appear.", "/campaigns", "Answer a question", "megaphone"],
-  ["Municipal operations", "Run the queue by voice, with agents across departments.", "/login?as=officer", "Control Room", "building"],
-];
 const PLANS = [
   { name: "Citizens", price: "Free", note: "Always", points: ["Report by voice or photo", "No app store, no login needed", "Spoken updates in your language", "Petition for your area"], cta: ["Report a problem", "/report"] },
   { name: "Ward pilot", price: "Free demo", note: "Indicative", points: ["One ward, live in days", "Control Room with priority matrix", "Voice campaigns", "Per-call latency and cost view"], cta: ["Book a demo", "#coverage"], hot: true },
@@ -54,19 +47,7 @@ export default function Home() {
       <div><b>5</b><span>spoken languages replayed</span></div>
     </div>}
 
-    <section className="audiences">
-      <Link href="/citizen" className="card aud citizen"><p className="eyebrow">For citizens</p><h2>Be heard in one minute.</h2><p>Say what is wrong. See who owns it. Hear when it is fixed, and say so if it is not.</p><b>Continue as a citizen</b></Link>
-      <Link href="/login?as=officer" className="card aud officer"><p className="eyebrow">For municipal bodies</p><h2>Hear the whole city.</h2><p>Priority by severity and frequency, agent routing, voice campaigns, and cost you can see per call.</p><b>Open the Control Room</b></Link>
-    </section>
-
-    <section><p className="eyebrow">The closed loop</p><h2>From a spoken sentence to a verified fix</h2>
-      <Pipeline />
-      <Insight />
-    </section>
-
-    <section><p className="eyebrow">Voice in every direction</p><h2>One engine, five conversations</h2>
-      <div className="grid">{CHANNELS.map(([k, d, h, c, g]) => <Link key={k} href={h} className="card tile"><span className="pnode sm"><Glyph name={g as GlyphName} /></span><small>{k}</small><p>{d}</p><b>{c}</b></Link>)}</div>
-    </section>
+    <Showcase replyMs={ms(s?.liveReplyMs ?? null)} cost={s?.costPerReportUsd == null ? "–" : `$${s.costPerReportUsd.toFixed(4)}`} />
 
     <Coverage />
 

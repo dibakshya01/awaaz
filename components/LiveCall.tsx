@@ -99,7 +99,7 @@ export default function LiveCall({ role, lang = "", hints, ask = "", who, autoSt
         {state !== "idle" && <div className="callbar"><span className={`live ${phase}`}>{phase === "connecting" ? "Connecting" : phase === "speaking" ? "Speaking" : "Listening"}</span>{state === "live" && <span className="ctime">{String(Math.floor(secs / 60)).padStart(2, "0")}:{String(secs % 60).padStart(2, "0")}</span>}{p50 !== null && <span className="clat" title="Median time to the first reply audio, including end-of-speech detection"><Glyph name="timer" />{ms(p50)} reply</span>}</div>}
         <div className="eq" aria-hidden="true">{[0, 1, 2, 3, 4, 5, 6, 7, 8].map((n) => <i key={n} style={{ ["--n" as string]: n }} />)}</div>
         <Persona who={me} size={72} talking={speaking} />
-        <button className={`mic ${state === "live" ? "live" : ""}`} onClick={state === "idle" ? call : hangUp} style={{ ["--lv" as string]: Math.min(1, level * 8) }}>
+        <button type="button" aria-label={state === "idle" ? "Start the call" : "End the call"} className={`mic ${state === "live" ? "live" : ""}`} onClick={state === "idle" ? call : hangUp} style={{ ["--lv" as string]: Math.min(1, level * 8) }}>
           {state === "idle" ? <svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11 11 0 0 0 3.6.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11 11 0 0 0 .6 3.6 1 1 0 0 1-.25 1Z" /></svg> : <svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" /></svg>}
         </button>
         <p className="reclabel">{state === "idle" ? `Call ${name}` : state === "connecting" ? `Connecting to ${name}…` : speaking ? `${name} is speaking. Interrupt any time.` : `${name} is listening.`}</p>
