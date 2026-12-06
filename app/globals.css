@@ -1037,3 +1037,7 @@ footer nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;margi
 /* Phone: the four voice steps fit without being cut, and alert rows read as tidy lines. */
 @media(max-width:760px){.vc-steps{grid-template-columns:repeat(4,auto);font-size:11px}.vc-steps li{overflow:visible;padding:7px 3px}
 .alerts span{display:grid;grid-template-columns:16px auto 1fr;align-items:start;gap:8px;text-align:left;line-height:1.4}.alerts .gl{margin-top:3px}}
+
+/* Report page on a wide screen: a little more room, and the sample chips sit in one strip. */
+@media(min-width:761px){.narrow:has(>.samples){max-width:820px}
+.samples>div{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 2px 4px}.samples>div::-webkit-scrollbar{display:none}.samples .chip{flex:none}}
