@@ -1,4 +1,5 @@
 "use client";
+import Glyph, { type GlyphName } from "@/components/Glyph";
 import { useEffect, useState } from "react";
 import AgentCard from "@/components/AgentCard";
 import Recorder from "@/components/Recorder";
@@ -8,7 +9,7 @@ import { t } from "@/lib/i18n";
 import { WARDS } from "@/lib/taxonomy";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-const ICONS: [RegExp, string][] = [[/market|vendor/i, "🛍️"], [/flood|drain|water ?log|rain|monsoon/i, "🌧️"], [/school|child/i, "🏫"], [/waste|garbage|segreg/i, "♻️"], [/light|dark|night|safe/i, "💡"], [/park|tree|green|play/i, "🌳"], [/bus|traffic|park(ing)?|road/i, "🚌"], [/water|tap/i, "🚰"]];
+const ICONS: [RegExp, GlyphName][] = [[/market|vendor/i, "bag"], [/flood|drain|water ?log|rain|monsoon/i, "rain"], [/school|child/i, "school"], [/waste|garbage|segreg/i, "recycle"], [/light|dark|night|safe/i, "bulb"], [/park|tree|green|play/i, "tree"], [/bus|traffic|park(ing)?|road/i, "bus"], [/water|tap/i, "tap"]];
 
 export default function Campaigns() {
   const { lang } = useLang();
@@ -27,7 +28,7 @@ export default function Campaigns() {
     {err && <p className="err">{err}</p>}
     {!list ? <p className="muted">Loading…</p> : !list.length && <p className="muted">No questions right now.</p>}
     <div className="asks">{list?.map((c, i) => <div key={c.id} className={`card ask ${open === c.id ? "open" : ""}`} style={{ ["--i" as string]: i }}>
-      <span className="askicon" aria-hidden="true">{ICONS.find(([re]) => re.test(`${c.title} ${c.questions.en}`))?.[1] ?? "🗣️"}</span>
+      <span className="askicon" aria-hidden="true"><Glyph name={ICONS.find(([re]) => re.test(`${c.title} ${c.questions.en}`))?.[1] ?? "speech"} /></span>
       <small className="muted">{c.title} · {c.ward} · {c.responseCount} voice(s)</small>
       <p className="big">{c.questions[lang]}</p>
       <div className="row"><button className="chip" onClick={() => playFrom(`/api/campaigns/${c.id}/speech?lang=${lang}`).catch((e) => setErr(e.message))}>▶ {t("listen", lang)}</button>

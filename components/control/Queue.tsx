@@ -1,4 +1,5 @@
 "use client";
+import Glyph from "@/components/Glyph";
 import { useEffect, useState } from "react";
 import { ago, api, playFrom, shrinkImage } from "@/lib/client";
 import { Citizen } from "@/components/Avatar";
@@ -75,7 +76,7 @@ function Detail({ t, reload }: { t: any; reload: () => void }) {
     <div className="pills"><span>severity {t.severity} (model {t.modelSeverity})</span><span>{t.frequency || 0} voice(s)</span><span>{t.sentiment}</span><span>{t.language}</span>{t.emergency && <span className="bad">emergency</span>}{t.objections > 0 && <span className="bad">resident objected</span>}{t.redactions > 0 && <span>{t.redactions} redacted</span>}</div>
     <p><b>{t.department}</b>{t.collaborators?.length > 0 && ` + ${t.collaborators.join(", ")}`} · due {t.slaDueAt?.slice(0, 16).replace("T", " ")} UTC<br /><span className="muted small">{t.routingReason}</span></p>
     <div className="photos">{t.hasStoredPhoto && <figure><img src={`/api/ticket/${t.id}/media?kind=image`} alt="Citizen photo" /><figcaption>before</figcaption></figure>}{t.hasAfterPhoto && <figure><img src={`/api/ticket/${t.id}/media?kind=after`} alt="Resolution photo" /><figcaption>after</figcaption></figure>}</div>
-    <details className="where"><summary>📍 {t.geo ? "Reported location" : `Ward area: ${t.ward}`}</summary><iframe title="Ticket location map" src={mapEmbed(mapQuery(t.geo, t.ward), t.geo ? 16 : 13)} loading="lazy" /><a className="small" href={mapLink(mapQuery(t.geo, t.ward))} target="_blank" rel="noopener">Open in Google Maps ↗</a></details>
+    <details className="where"><summary><Glyph name="pin" /> {t.geo ? "Reported location" : `Ward area: ${t.ward}`}</summary><iframe title="Ticket location map" src={mapEmbed(mapQuery(t.geo, t.ward), t.geo ? 16 : 13)} loading="lazy" /><a className="small" href={mapLink(mapQuery(t.geo, t.ward))} target="_blank" rel="noopener">Open in Google Maps ↗</a></details>
     {t.verification && <p className={`verdict ${t.verification.verdict}`}>Photo check: {t.verification.verdict.replace("_", " ")} · {t.verification.reason}{t.verification.officerOverride && " (officer override)"}</p>}
     {t.agentTrace?.length > 0 && <details><summary>Agent trace ({t.agentTrace.length})</summary><ul className="steps">{t.agentTrace.map((s: any, i: number) => <li key={i}><code>{s.tool}</code> {s.result}</li>)}</ul></details>}
     <details><summary>Lifecycle</summary><ul className="steps">{t.lifecycle.map((l: any, i: number) => <li key={i}><code>{l.state}</code> {l.by} · {ago(l.at)} {l.note}</li>)}</ul></details>

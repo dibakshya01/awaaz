@@ -4,18 +4,19 @@ import { useEffect, useState } from "react";
 import Coverage from "@/components/marketing/Coverage";
 import HeroDemo from "@/components/marketing/HeroDemo";
 import { Count, Reveal, ScrollCue, Voices } from "@/components/marketing/Motion";
+import Glyph, { type GlyphName } from "@/components/Glyph";
 import { ArrowIcon, MicIcon } from "@/components/Icons";
+import { Insight, Pipeline } from "@/components/marketing/Pipeline";
 import { useLang } from "@/components/Shell";
 import { ms } from "@/lib/client";
 import { t } from "@/lib/i18n";
 
-const LOOP = [["Speak", "In your own language, with a photo."], ["Understand", "Gemini hears words, urgency and emotion."], ["Route", "An agent picks the department and deadline."], ["Fix", "Officers work the highest priority first."], ["Prove", "Gemini checks the after-photo."], ["Tell", "The citizen hears the outcome and has 48 hours to object."]];
 const CHANNELS = [
-  ["Citizen → Government", "Speak a complaint with a photo. It becomes a routed ticket.", "/report", "Report by voice"],
-  ["Government → Citizen", "A live voice agent for tickets, certificates and appointments.", "/talk", "Talk to Awaaz"],
-  ["Citizen → Citizen", "See what neighbours raised and add your voice.", "/pulse", "Ward Pulse"],
-  ["Voice campaigns", "The city asks aloud. People answer aloud. Themes appear.", "/campaigns", "Answer a question"],
-  ["Municipal operations", "Run the queue by voice, with agents across departments.", "/login?as=officer", "Control Room"],
+  ["Citizen → Government", "Speak a complaint with a photo. It becomes a routed ticket.", "/report", "Report by voice", "mic"],
+  ["Government → Citizen", "A live voice agent for tickets, certificates and appointments.", "/talk", "Talk to Awaaz", "phone"],
+  ["Citizen → Citizen", "See what neighbours raised and add your voice.", "/pulse", "Ward Pulse", "pulse"],
+  ["Voice campaigns", "The city asks aloud. People answer aloud. Themes appear.", "/campaigns", "Answer a question", "megaphone"],
+  ["Municipal operations", "Run the queue by voice, with agents across departments.", "/login?as=officer", "Control Room", "building"],
 ];
 const PLANS = [
   { name: "Citizens", price: "Free", note: "Always", points: ["Report by voice or photo", "No app store, no login needed", "Spoken updates in your language", "Petition for your area"], cta: ["Report a problem", "/report"] },
@@ -59,11 +60,12 @@ export default function Home() {
     </section>
 
     <section><p className="eyebrow">The closed loop</p><h2>From a spoken sentence to a verified fix</h2>
-      <ol className="timeline">{LOOP.map(([k, d], i) => <li key={k} style={{ ["--i" as string]: i }}><b>{k}</b><span>{d}</span></li>)}</ol>
+      <Pipeline />
+      <Insight />
     </section>
 
     <section><p className="eyebrow">Voice in every direction</p><h2>One engine, five conversations</h2>
-      <div className="grid">{CHANNELS.map(([k, d, h, c]) => <Link key={k} href={h} className="card tile"><small>{k}</small><p>{d}</p><b>{c}</b></Link>)}</div>
+      <div className="grid">{CHANNELS.map(([k, d, h, c, g]) => <Link key={k} href={h} className="card tile"><span className="pnode sm"><Glyph name={g as GlyphName} /></span><small>{k}</small><p>{d}</p><b>{c}</b></Link>)}</div>
     </section>
 
     <Coverage />

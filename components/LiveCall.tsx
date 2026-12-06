@@ -59,7 +59,7 @@ export default function LiveCall({ role, lang = "", hints, ask = "", who, autoSt
       else if (m.type === "tool" && m.status !== "running") {
         add("tool", `${m.name.replace(/_/g, " ")} ${m.status === "done" ? "✓" : "✗"} ${JSON.stringify(m.result).slice(0, 220)}`);
         const r = m.result as { token?: string; office?: string; day?: string; bring?: string[] } | undefined;
-        if (m.name === "book_appointment" && r?.token) setLines((l) => [...l, { who: "tool", text: "📅 Add this visit to Google Calendar", href: calendarLink(`Visit: ${r.office}`, `Token ${r.token}. Day asked for: ${r.day}. Bring: ${(r.bring || []).join(", ")}. Pilot demo booking.`) }]);
+        if (m.name === "book_appointment" && r?.token) setLines((l) => [...l, { who: "tool", text: "Add this visit to Google Calendar", href: calendarLink(`Visit: ${r.office}`, `Token ${r.token}. Day asked for: ${r.day}. Bring: ${(r.bring || []).join(", ")}. Pilot demo booking.`) }]);
       }
       else if (m.type === "error") setErr(m.message);
     };

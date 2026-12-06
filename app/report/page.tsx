@@ -1,4 +1,5 @@
 "use client";
+import Glyph, { type GlyphName } from "@/components/Glyph";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import AgentCard from "@/components/AgentCard";
@@ -15,12 +16,12 @@ import { label, WARDS } from "@/lib/taxonomy";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const SAMPLES = [
-  ["💧", "Waterlogging", "Rain water has been logged in front of the market for two days and people cannot cross.", "Behala"],
-  ["🕳️", "Pothole", "There is a deep pothole right outside the bus stop and two bikes skidded today.", "Gariahat"],
-  ["💡", "Streetlight", "The streetlight near the park gate has been off for three nights and it is very dark.", "Park Street"],
-  ["🗑️", "Garbage", "Garbage has not been collected at the corner of our lane for four days and it smells.", "Tollygunge"],
-  ["⚠️", "Open manhole", "A manhole is open next to the school gate and children walk past it.", "Salt Lake"],
-  ["🚰", "No water", "There has been no water supply in our building since yesterday morning.", "Dum Dum"],
+  ["drop", "Waterlogging", "Rain water has been logged in front of the market for two days and people cannot cross.", "Behala"],
+  ["pothole", "Pothole", "There is a deep pothole right outside the bus stop and two bikes skidded today.", "Gariahat"],
+  ["bulb", "Streetlight", "The streetlight near the park gate has been off for three nights and it is very dark.", "Park Street"],
+  ["trash", "Garbage", "Garbage has not been collected at the corner of our lane for four days and it smells.", "Tollygunge"],
+  ["alert", "Open manhole", "A manhole is open next to the school gate and children walk past it.", "Salt Lake"],
+  ["tap", "No water", "There has been no water supply in our building since yesterday morning.", "Dum Dum"],
 ];
 
 export default function Report() {
@@ -105,10 +106,10 @@ export default function Report() {
 
   return (<div className="narrow" ref={top}>
     <div className="between"><h2>{t("report", lang)}</h2>
-      <button type="button" className="chip" aria-pressed={voice} onClick={() => { const v = !voice; setVoice(v); localStorage.setItem("awaaz_voice", v ? "on" : "off"); }}>{voice ? "🔊 Voice guide on" : "🔇 Voice guide off"}</button></div>
+      <button type="button" className="chip" aria-pressed={voice} onClick={() => { const v = !voice; setVoice(v); localStorage.setItem("awaaz_voice", v ? "on" : "off"); }}><Glyph name={voice ? "volume" : "mute"} /> Voice guide</button></div>
 
-    <div className="samples"><span className="muted small">Nothing broken near you? Try one of these:</span>
-      <div>{SAMPLES.map((s) => <button type="button" key={s[1]} className={`chip ${sample === s[1] ? "on" : ""}`} onClick={() => useSample(s)}><span aria-hidden="true">{s[0]}</span> {s[1]}</button>)}</div></div>
+    <div className="samples"><span className="muted small">Or try a sample:</span>
+      <div>{SAMPLES.map((s) => <button type="button" key={s[1]} className={`chip ${sample === s[1] ? "on" : ""}`} onClick={() => useSample(s)}><Glyph name={s[0] as GlyphName} /> {s[1]}</button>)}</div></div>
 
     <details className="talkit"><summary>Rather have a conversation? Talk it through with Asha</summary><AgentCard who="report">I will ask what, where and how serious, read it back, and file it.</AgentCard></details>
 
@@ -123,12 +124,12 @@ export default function Report() {
           {need ? <>
             <p>{line(need.need)}</p>
             {need.heard && <p className="muted small">I heard: “{need.heard.slice(0, 160)}”</p>}
-            {need.need === "ward" && <div className="gchips">{WARDS.map((w) => <button type="button" key={w} className="chip" onClick={() => pickWard(w)}>{w}</button>)}<button type="button" className="chip" onClick={locate}>📍 Use my location</button></div>}
+            {need.need === "ward" && <div className="gchips">{WARDS.map((w) => <button type="button" key={w} className="chip" onClick={() => pickWard(w)}>{w}</button>)}<button type="button" className="chip" onClick={locate}><Glyph name="pin" /> Use my location</button></div>}
             {need.need === "question" && <div className="gchips"><Link className="btn primary sm" href="/talk" onClick={() => sessionStorage.setItem("awaaz_ask", need.heard.slice(0, 200))}>Ask it live →</Link></div>}
-            {need.need === "details" && <div className="gchips">{SAMPLES.slice(0, 4).map((s) => <button type="button" key={s[1]} className="chip" onClick={() => useSample(s)}>{s[0]} {s[1]}</button>)}</div>}
+            {need.need === "details" && <div className="gchips">{SAMPLES.slice(0, 4).map((s) => <button type="button" key={s[1]} className="chip" onClick={() => useSample(s)}><Glyph name={s[0] as GlyphName} /> {s[1]}</button>)}</div>}
           </> : err ? <><p className="err">{err}</p><p className="muted small">Change anything, or record again, and this clears.</p></>
             : hint === "quiet" ? <p>{line("quiet")}</p>
-            : audio && !photo ? <><p>{line("photo")}</p><div className="gchips"><button type="button" className="chip" onClick={() => photoInput.current?.click()}>📷 Add photo or video</button><button type="button" className="chip" onClick={samplePhoto}>Use a sample photo</button></div></>
+            : audio && !photo ? <><p>{line("photo")}</p><div className="gchips"><button type="button" className="chip" onClick={() => photoInput.current?.click()}><Glyph name="camera" /> Add photo or video</button><button type="button" className="chip" onClick={samplePhoto}>Use a sample photo</button></div></>
             : ready ? <p>{sample ? `Sample “${sample}” filled in. Edit it if you like, then tap ${t("send", lang)}.` : `Ready. Tap ${t("send", lang)}.`}</p>
             : <><p>Tap the microphone and say what is wrong and where. For example:</p><p className="muted small">“Water is logged in front of Behala market.” · “The streetlight on Park Street has been off for three nights.”</p></>}
         </div>
@@ -149,7 +150,7 @@ export default function Report() {
         <label className="field">{t("email", lang)}<input type="email" value={email} onChange={(e) => { fresh(); setEmail(e.target.value); }} placeholder="you@example.com" /><span className="muted small">{emailsYou ? "Reviewer access: updates for this report are emailed to this address." : "Pilot: email reaches approved test inboxes; everyone sees updates here."}</span></label>
       </div>
       <div className="where">
-        <button type="button" className="chip" disabled={locating} onClick={locate}>{locating ? "Finding you…" : geo ? "📍 Update my location" : "📍 Use my location"}</button>
+        <button type="button" className="chip" disabled={locating} onClick={locate}>{locating ? "Finding you…" : <><Glyph name="pin" /> {geo ? "Update my location" : "Use my location"}</>}</button>
         {geoNote && <p className="muted small">{geoNote}</p>}
         {geo && <button type="button" className="chip" onClick={() => { setGeo(null); setGeoNote("Location removed. Only the ward will be sent."); }}>Remove location</button>}
         {(geo || ward) && <><iframe title="Map of the reported place" src={mapEmbed(mapQuery(geo ?? undefined, ward), geo ? 16 : 13)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" /><a className="small" href={mapLink(mapQuery(geo ?? undefined, ward))} target="_blank" rel="noopener">Open in Google Maps ↗</a></>}
@@ -162,7 +163,7 @@ export default function Report() {
         <p className="big">{label(c.type)} · {label(c.subCategory)}</p>
         {c.transcript && <blockquote>{c.transcript}</blockquote>}
         <p>{c.citizenSummary}</p>
-        {c.photoObservation && <p className="muted">📷 {c.photoObservation}</p>}
+        {c.photoObservation && <p className="muted"><Glyph name="camera" /> {c.photoObservation}</p>}
         <div className="pills"><span>{c.language.toUpperCase()}</span><span>{c.sentiment}</span>{c.hazard && <span className="bad">hazard</span>}<span>{u.redactions} item(s) redacted</span><span>screen: {u.guard.screening}</span></div>
         <p className="muted small">Classified in {ms(u.ms.classified)} · model {ms(u.ms.model)} · redaction {ms(u.ms.redaction)} · end to end {ms(u.ms.endToEnd)}</p>
       </div>}
@@ -170,7 +171,7 @@ export default function Report() {
       {(steps.length > 0 || (busy && tk)) && <div className="card result"><h3>Routing agent</h3><ul className="steps">{steps.map((s, i) => <li key={i}><code>{s.tool}</code> {s.result}</li>)}{busy && <li className="muted">thinking…</li>}</ul></div>}
       {done && <div className="card result ok"><h3>{done.ticket.department}</h3><p className="big">{done.acknowledgement}</p>
         <div className="row"><button className="btn primary" onClick={() => playFrom(`/api/ticket/${done.ticket.id}/speech?i=${done.ticket.updates.length - 1}`).catch((e) => setErr(e.message))}>▶ {t("listen", lang)}</button><Link className="btn" href="/pulse">{t("mine", lang)}</Link></div>
-        <div className="row"><a className="chip" target="_blank" rel="noopener" href={calendarLink(`Awaaz ${done.ticket.id}: fix due`, `${done.ticket.department}. ${done.acknowledgement}`, done.ticket.slaDueAt)}>📅 Add deadline to Google Calendar</a>
+        <div className="row"><a className="chip" target="_blank" rel="noopener" href={calendarLink(`Awaaz ${done.ticket.id}: fix due`, `${done.ticket.department}. ${done.acknowledgement}`, done.ticket.slaDueAt)}><Glyph name="calendar" /> Add deadline to Google Calendar</a>
           <a className="chip" target="_blank" rel="noopener" href={`https://wa.me/?text=${encodeURIComponent(`I reported a civic problem on Awaaz (${done.ticket.id}). If it affects you too, tap "Me too": ${typeof location === "undefined" ? "" : location.origin}/pulse`)}`}>Share on WhatsApp</a></div>
       </div>}
     </div>
