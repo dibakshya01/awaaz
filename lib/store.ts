@@ -15,18 +15,27 @@ export const newId = (prefix: string) => `${prefix}-${crypto.randomUUID().replac
 export const hydrate = (t: Partial<Ticket>): Ticket =>
   settle({ ...t, media: t.media ?? {}, supporters: t.supporters ?? [], collaborators: t.collaborators ?? [], updates: t.updates ?? [], lifecycle: t.lifecycle ?? [], agentTrace: t.agentTrace ?? [] } as Ticket);
 
-let ticketCache: { at: number; rows: Promise<Ticket[]> } | undefined;
-/** Newest tickets, cached briefly because dashboards poll. Writes on this instance clear the cache. */
+let ticketCache: { at: number; rows: Promise<Ticket[]>; fresh?: Promise<Ticket[]> } | undefined;
+const readTickets = (limit: number) => db().collection("tickets").orderBy("createdAt", "desc").limit(limit).get().then((s) => {
+  // Readers already see lapsed windows as Closed; this also writes that down.
+  s.docs.filter((d) => d.data().status === "Resolved" && hydrate(d.data() as Ticket).status === "Closed").slice(0, 20)
+    .forEach((d) => mutateTicket(d.id, (t) => t).catch((e) => console.error("auto_close_failed", (e as Error).message)));
+  return s.docs.map((d) => hydrate(d.data() as Ticket));
+});
+/**
+ * Newest tickets, cached because dashboards poll. Up to 10 s old is served as is. Between 10 s and 2 min old it is
+ * still served at once while a new read runs behind it, so no visitor waits on the database. Writes on this
+ * instance clear the cache, so the person who just changed something always reads it back fresh.
+ */
 export function listTickets(limit = 3000): Promise<Ticket[]> {
-  if (!ticketCache || Date.now() - ticketCache.at > 10_000) {
-    const rows = db().collection("tickets").orderBy("createdAt", "desc").limit(limit).get().then((s) => {
-      // Readers already see lapsed windows as Closed; this also writes that down.
-      s.docs.filter((d) => d.data().status === "Resolved" && hydrate(d.data() as Ticket).status === "Closed").slice(0, 20)
-        .forEach((d) => mutateTicket(d.id, (t) => t).catch((e) => console.error("auto_close_failed", (e as Error).message)));
-      return s.docs.map((d) => hydrate(d.data() as Ticket));
-    });
-    rows.catch(() => (ticketCache = undefined));
-    ticketCache = { at: Date.now(), rows };
+  const age = ticketCache ? Date.now() - ticketCache.at : Infinity;
+  if (!ticketCache || age > 120_000) {
+    const rows = readTickets(limit);
+    const mine = (ticketCache = { at: Date.now(), rows });
+    rows.catch(() => { if (ticketCache === mine) ticketCache = undefined; });
+  } else if (age > 10_000 && !ticketCache.fresh) {
+    const held = ticketCache, fresh = (held.fresh = readTickets(limit));
+    fresh.then(() => { if (ticketCache === held) ticketCache = { at: Date.now(), rows: fresh }; }, () => { held.fresh = undefined; });
   }
   return ticketCache.rows;
 }

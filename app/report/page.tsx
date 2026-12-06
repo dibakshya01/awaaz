@@ -142,7 +142,7 @@ export default function Report() {
 
     <div className="samples"><span className="muted small">Or try a sample (pictures are AI illustrations):</span>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <div>{SAMPLES.map((s) => <button type="button" key={s[1]} className={`scard ${sample === s[1] ? "on" : ""}`} aria-pressed={sample === s[1]} onClick={() => useSample(s)}><img src={`/scenes/${s[4]}.jpg`} alt="" loading="lazy" /><span><Glyph name={s[0] as GlyphName} />{s[1]}</span></button>)}</div></div>
+      <div>{SAMPLES.map((s) => <button type="button" key={s[1]} className={`scard ${sample === s[1] ? "on" : ""}`} aria-pressed={sample === s[1]} onClick={() => useSample(s)}><img src={`/scenes/${s[4]}-s.webp`} width={320} height={320} alt="" loading="lazy" /><span><Glyph name={s[0] as GlyphName} />{s[1]}</span></button>)}</div></div>
 
     <details className="talkit"><summary>Rather have a conversation? Talk it through with Asha</summary><AgentCard who="report">I will ask what, where and how serious, read it back, and file it.</AgentCard></details>
 

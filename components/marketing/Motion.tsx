@@ -32,7 +32,7 @@ export function Fit() {
     const run = () => {
       head = document.querySelector<HTMLElement>("header.top")?.offsetHeight ?? 80;
       const banner = root.querySelector<HTMLElement>(":scope>.reviewer");
-      over = banner ? banner.offsetHeight + 30 : 0;
+      over = banner ? banner.offsetHeight + 14 : 0;
       document.documentElement.style.setProperty("--lp-head", `${head}px`);
       document.documentElement.style.setProperty("--lp-over", `${over}px`);
       const wide = window.innerWidth > 1000, box = root.clientWidth;
@@ -74,7 +74,7 @@ export function Fit() {
       });
       // Close to a section start: finish on it. Otherwise go on to the next one in the direction of travel.
       const near = tops.reduce((a, v) => (Math.abs(v - y) < Math.abs(a - y) ? v : a), tops[0]);
-      const to = Math.abs(near - y) < room * 0.12 ? near : dir > 0 ? tops.find((v) => v > y + 2) : [...tops].reverse().find((v) => v < y - 2);
+      const to = Math.abs(near - y) < room * 0.06 ? near : dir > 0 ? tops.find((v) => v > y + 2) : [...tops].reverse().find((v) => v < y - 2);
       if (to == null || Math.abs(to - y) < 3 || Math.abs(to - y) >= room || to > max + 2) return;
       aim = to;
       window.scrollTo({ top: to, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });

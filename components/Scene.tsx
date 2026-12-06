@@ -57,5 +57,5 @@ const MOTIF: Record<string, React.ReactNode> = {
 /** The picture behind a report with no shared photo: an AI-generated illustration of that kind of issue, never presented as the real place. */
 export default function Scene({ kind }: { kind: string }) {
   // eslint-disable-next-line @next/next/no-img-element
-  return <img className="sceneimg" src={`/scenes/${kind in MOTIF ? kind : "other"}.jpg`} alt="" loading="lazy" />;
+  return <img className="sceneimg" src={`/scenes/${kind in MOTIF ? kind : "other"}.webp`} alt="" loading="lazy" />;
 }

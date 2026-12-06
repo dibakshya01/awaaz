@@ -1283,3 +1283,11 @@ footer nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;margi
   html:has(.landing){scroll-snap-type:none}
   .landing{overflow-x:visible}.landing>.voices{overflow-x:clip}
 }
+
+/* Reviewer banner on wide screens: one slim line, so the first screen keeps its size. */
+@media(min-width:1001px){
+  .landing>.reviewer{max-width:640px;margin:8px auto 6px;padding:6px 8px 6px 14px;border-radius:999px;gap:10px;box-shadow:none}
+  .landing>.reviewer>i{width:26px;height:26px}.landing>.reviewer>i .gl{width:15px;height:15px}
+  .landing>.reviewer>p{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.landing>.reviewer b{font-size:13.5px;margin-right:8px}.landing>.reviewer span{font-size:13px}
+  .landing>.reviewer .btn{min-height:32px;padding:0 14px;font-size:13px}
+}

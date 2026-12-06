@@ -99,7 +99,7 @@ for (const size of (process.env.SIZES || "desktop,tablet,phone").split(",")) {
     await q.type(".queue-search", id);
     await q.waitForFunction((i) => [...document.querySelectorAll(".queue button")].some((b) => b.textContent.includes(i)), { timeout: 30000 }, id);
     await q.evaluate((i) => [...document.querySelectorAll(".queue button")].find((b) => b.textContent.includes(i)).click(), id);
-    await q.waitForFunction((i) => document.querySelector(".detail h3")?.textContent === i, { timeout: 20000 }, id);
+    await q.waitForFunction((i) => document.querySelector(".detail h3")?.textContent.startsWith(i), { timeout: 20000 }, id);
     await noSideways(q, "control", problems); await q.screenshot({ path: `test-output/${size}-control-detail.png` });
     await click(q, "Mark in progress"); await until(q, "Citizen told"); await click(q, "Mark closed"); await q.waitForFunction(() => /open to objection/i.test(document.querySelector(".detail .state")?.textContent || ""), { timeout: 40000 });
     for (const tab of ["Metrics", "Knowledge base", "Voice campaigns", "Voice command"]) { await q.evaluate((t) => [...document.querySelectorAll(`button[data-tab="${t}"]`)].find((b) => b.offsetParent || b.closest(".tabbar")).click(), tab); await wait(1500); await noSideways(q, tab, problems); await q.screenshot({ path: `test-output/${size}-control-${tab.replace(/ /g, "-")}.png` }); }

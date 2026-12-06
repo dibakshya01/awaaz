@@ -13,5 +13,9 @@ const securityHeaders = [
 export default {
   poweredByHeader: false,
   serverExternalPackages: ["@google-cloud/firestore", "@google-cloud/storage", "google-auth-library", "@google/adk"],
-  async headers() { return [{ source: "/:path*", headers: securityHeaders }]; },
+  async headers() {
+    // Pictures and recorded prompts rarely change: let the browser keep them for a day instead of asking again on every page.
+    const keep = [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }];
+    return [{ source: "/:path*", headers: securityHeaders }, ...["personas", "scenes", "prompts", "samples", "kit"].map((d) => ({ source: `/${d}/:file*`, headers: keep }))];
+  },
 };
