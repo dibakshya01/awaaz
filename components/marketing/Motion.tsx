@@ -15,7 +15,23 @@ export function Voices() {
 /** Tells a first-time visitor there is more below, then gets out of the way. */
 export function ScrollCue() {
   const [gone, setGone] = useState(false);
-  useEffect(() => { const f = () => setGone(window.scrollY > 120); f(); window.addEventListener("scroll", f, { passive: true }); return () => window.removeEventListener("scroll", f); }, []);
+  useEffect(() => { const f = () => setGone(window.scrollY > 220); f(); window.addEventListener("scroll", f, { passive: true }); return () => window.removeEventListener("scroll", f); }, []);
+  // A small peek down and back, so it is felt that there is more below. Any touch, wheel or key cancels it.
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || location.hash) return;
+    let busy = false; const timers: ReturnType<typeof setTimeout>[] = [];
+    const stop = () => { busy = true; timers.forEach(clearTimeout); };
+    const events = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+    events.forEach((e) => window.addEventListener(e, stop, { passive: true, once: true }));
+    const peek = () => {
+      if (busy || document.hidden || window.scrollY > 4) return;
+      const d = Math.round(Math.min(150, window.innerHeight * 0.17));
+      window.scrollTo({ top: d, behavior: "smooth" });
+      timers.push(setTimeout(() => { if (!busy && Math.abs(window.scrollY - d) < 12) window.scrollTo({ top: 0, behavior: "smooth" }); }, 900));
+    };
+    timers.push(setTimeout(peek, 1500), setTimeout(peek, 7000));
+    return () => { stop(); events.forEach((e) => window.removeEventListener(e, stop)); };
+  }, []);
   return <button type="button" className={`cue ${gone ? "gone" : ""}`} tabIndex={gone ? -1 : 0} onClick={() => document.getElementById("more")?.scrollIntoView({ behavior: "smooth" })}><span>Scroll to see how it works</span><i aria-hidden="true"><b /></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>;
 }
 

@@ -17,11 +17,14 @@ export default function Control() {
   const officer = user?.role === "officer";
   const [d, setD] = useState<any>(null), [err, setErr] = useState("");
   const { tab } = useCityTab();
+  const [demo, setDemo] = useState(false), [entering, setEntering] = useState(false);
+  useEffect(() => { if (ready && !officer) api<any>("/api/auth").then((a) => setDemo(!!a.demoOfficer)).catch(() => {}); }, [ready, officer]);
+  const enter = async () => { setEntering(true); setErr(""); try { const r = await api<any>("/api/auth", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "demo", role: "officer" }) }); setUser(r.user); } catch (e) { setErr((e as Error).message); } setEntering(false); };
   const load = useCallback(() => api<any>("/api/dashboard/leadership").then((x) => { setD(x); setErr(""); }).catch((e) => { setErr(e.message); if (/officer access/i.test(e.message)) setUser(null); }), [setUser]);
   useEffect(() => { if (!officer) return; load(); const i = setInterval(() => document.visibilityState === "visible" && load(), 12000); return () => clearInterval(i); }, [officer, load]);
 
   if (!ready) return <div className="narrow"><p className="muted">Loading…</p></div>;
-  if (!officer) return (<div className="narrow"><h2>Control Room</h2><div className="card form"><p>Officer access only. Roles are enforced on the server.</p><Link className="btn primary wide" href="/login?as=officer">Log in as a municipal organisation</Link></div></div>);
+  if (!officer) return (<div className="narrow"><h2>Control Room</h2><div className="card form"><p>This is the city side, for municipal officers. Roles are enforced on the server.</p>{demo && <button type="button" className="btn primary wide" disabled={entering} onClick={enter}>{entering ? "Opening…" : "Enter as demo officer"}</button>}<Link className={`btn ${demo ? "" : "primary"} wide`} href="/login?as=officer">Log in as a municipal organisation</Link>{err && <p className="err">{err}</p>}</div></div>);
 
   const u = d?.metrics.steps.find((s: any) => s.step === "understand"), live = d?.metrics.steps.find((s: any) => s.step === "live_turn");
   return (<div className="wide-page">

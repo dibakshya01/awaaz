@@ -30,6 +30,9 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname(), router = useRouter();
   const marketing = path === "/" || path === "/login" || path === "/brochure" || path.startsWith("/areas");
   const city = path.startsWith("/control"), officer = user?.role === "officer";
+  const side = city ? "city" : marketing ? "" : "citizens";
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => { const f = () => setScrolled((v) => (v ? window.scrollY > 30 : window.scrollY > 90)); f(); window.addEventListener("scroll", f, { passive: true }); return () => window.removeEventListener("scroll", f); }, [path]);
   const [tab, setCityTab] = useState("queue");
   useEffect(() => { const q = new URLSearchParams(location.search).get("tab"); if (city && CITY.some((c) => c.tab === q)) setCityTab(q!); }, [city]);
   const setTab = (x: string) => { setCityTab(x); window.history.replaceState(null, "", `/control?tab=${x}`); window.scrollTo({ top: 0 }); };
@@ -47,9 +50,12 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   return (
     <Ctx.Provider value={{ lang, setLang }}><Auth.Provider value={{ user, ready, setUser, logout }}>
       <a className="skip" href="#main">Skip to content</a>
-      <header className={`top ${marketing ? "mk" : city ? "city" : "res"}`}>
-        <Link href={city ? "/control" : "/"} className="brand"><span className="wave"><i /><i /><i /><i /><i /></span>Awaaz{city && <em className="side">City</em>}</Link>
-        <nav>{marketing ? <><Link href="/citizen">For residents</Link><Link href="/login?as=officer">For the city</Link><a href="/#coverage">Coverage</a><a href="/#pricing">Plans</a><Link href="/brochure">Brochure</Link></>
+      <header className={`top ${marketing ? "mk" : city ? "city" : "res"} ${scrolled ? "scrolled" : ""}`}>
+        <div className={`sides ${side || "none"}`} role="group" aria-label="Choose a side">
+          {([["citizens", "/citizen", "Citizens"], ["city", "/control", "City"]] as const).map(([key, href, name]) => <Link key={key} href={href} className={`sidebrand ${side === key ? "on" : ""}`} aria-current={side === key ? "true" : undefined}>
+            <span className="wave"><i /><i /><i /><i /><i /></span><span className="bname">Awaaz<small>{name}</small></span></Link>)}
+        </div>
+        <nav>{marketing ? <><Link href="/">Home</Link><a href="/#coverage">Coverage</a><a href="/#pricing">Plans</a><Link href="/brochure">Brochure</Link></>
           : null}</nav>
         <div className="actions">
           <ThemeToggle />
@@ -59,11 +65,10 @@ export default function Shell({ children }: { children: React.ReactNode }) {
               <button className="chip" onClick={logout}>Log out</button></> : ready && <Link className="btn primary sm" href="/login">Log in</Link>}
         </div>
       </header>
-      {!marketing && !city && officer && <div className="sidebar-note" role="status"><span>You are looking at the <b>resident side</b>.</span><Link className="btn sm" href="/control">Back to Control Room</Link></div>}
       {!marketing && !city && path !== "/citizen" && <CitizenTabs lang={lang} />}
       {city && officer && <nav className="ctabs cityt" aria-label="City sections">{CITY.map((c) => <button key={c.tab} data-tab={c.name} className={tab === c.tab ? "on" : ""} aria-current={tab === c.tab ? "page" : undefined} onClick={() => setTab(c.tab)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={c.icon} /></svg><span>{c.name}</span></button>)}</nav>}
       <main id="main" className={marketing ? "mk" : ""}><Tab.Provider value={{ tab, setTab }}>{children}</Tab.Provider></main>
-      <footer>Team Zero Trust on the rocks · Pilot prototype with sample wards · Built on Google Gemini and Google Cloud</footer>
+      <footer><Link href="/">About Awaaz</Link> · Team Zero Trust on the rocks · Pilot prototype with sample wards · Built on Google Gemini and Google Cloud</footer>
       {!marketing && !city && <nav className="tabbar" aria-label="Resident sections">{[{ href: "/citizen", short: "Home", icon: HOME_ICON }, ...CITIZEN].map((c) => <Link key={c.href} href={c.href} className={path === c.href ? "on" : ""}><svg viewBox="0 0 24 24"><path d={c.icon} /></svg><span>{c.short}</span></Link>)}</nav>}
       {city && officer && <nav className="tabbar" aria-label="City sections">{CITY.map((c) => <button key={c.tab} data-tab={c.name} className={tab === c.tab ? "on" : ""} onClick={() => setTab(c.tab)}><svg viewBox="0 0 24 24"><path d={c.icon} /></svg><span>{c.short}</span></button>)}</nav>}
     </Auth.Provider></Ctx.Provider>
