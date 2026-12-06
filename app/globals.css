@@ -1291,3 +1291,10 @@ footer nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;margi
   .landing>.reviewer>p{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.landing>.reviewer b{font-size:13.5px;margin-right:8px}.landing>.reviewer span{font-size:13px}
   .landing>.reviewer .btn{min-height:32px;padding:0 14px;font-size:13px}
 }
+
+/* Section tabs stay under the header while the page scrolls (wide screens; phones use the bottom bar). */
+@media(min-width:761px){
+.ctabs{position:sticky;top:79px;z-index:30;margin-top:0;padding-top:14px;padding-bottom:12px}
+.ctabs::before{content:"";position:absolute;inset:0 -100vw;z-index:-1;background:color-mix(in srgb,var(--bg) 97%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+}
+@media(min-width:1001px){.detail{top:158px;max-height:calc(100vh - 178px)}}
