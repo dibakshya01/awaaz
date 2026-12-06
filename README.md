@@ -69,17 +69,21 @@ Firestore: tickets, grievances, campaigns, knowledge, metrics, notifications · 
 - **Agents (ADK):** the routing agent calls `lookup_similar_reports`, `assign_department`, `set_sla`, `request_support`, `escalate_emergency`; every call is stored on the ticket. A rule-based floor keeps tickets owned if the agent fails.
 - **Metrics:** generation and live-voice calls record latency, time to classification, tokens by modality, cost at list price, model and region (embedding calls are not metered). p50/p95 and per-call detail are on the Control Room, with synthetic replay traffic reported separately.
 
-## Measured on the prototype (5 Dec 2026)
+## Measured on the prototype
 
-| | |
-|---|---|
-| Time to classification, spoken report | median 1.2 s over 24 test reports (target 1.5 s) |
-| End to end, spoken report to understood | median 1.7 s, slowest 2.3 s in a separate batch of 12 |
-| Live voice reply | median about 0.8 s across test turns |
-| Model cost to understand one spoken report | about $0.001 at list price |
-| Scale replay | 500 synthetic voice notes in five languages, no failures, 6 concurrent |
+**Final build, 6 Dec 2026, live service:** 30 spoken reports (Gemini speech clips in English, Hindi and Bengali, 7 to 8 s each) sent through the public HTTPS endpoint from a laptop in India, one every 8.5 s. 30 completed, 0 failed. Cloud Run, 1 vCPU, 1 to 3 instances.
 
-Small samples on a prototype. Cold or throttled calls have taken 5 to 15 s, which is why a slow call is hedged with a backup request. The browser microphone path is verified with a simulated microphone; real phones are still being tested.
+| | n | result |
+|---|---|---|
+| Spoken report to "Understood" (what the person waits for) | 30 | median 2.0 s, 95th percentile 6.3 s, slowest 7.1 s |
+| Ticket created | 30 | median 2.2 s |
+| Routed and acknowledged | 30 | median 4.4 s, 95th percentile 10.1 s, slowest 13.2 s |
+| Model's first classification field (server side) | 30 | median 1.1 s, 95th percentile 2.2 s |
+| Model cost per filed report, list price | 30 | about $0.0018 ($0.0009 understand, $0.0009 routing agent) |
+
+Earlier samples (5 Dec, earlier builds, small): live voice reply median about 0.8 s over 14 turns; reply agent 0.8 s; repair photo check 1.2 s; spoken callback (TTS) 3.3 s. Not re-measured.
+
+What these numbers are not: all speech is clean synthetic audio, so real phone audio is untested; one network vantage point; at most about two reports in flight at once; costs are model calls at list price and leave out spoken callbacks, safety screening, data redaction, the database, hosting and networking; the price table is typed from the published list read on 5 Dec and not checked against an invoice. The first request after a quiet spell took 7 s, and slow calls are raced against a backup request after 3.5 s. A separate 500-note synthetic replay tested understanding only (six at a time, no failures after retries, $0.48); routing was skipped for 499 of them and accuracy was not scored. The browser microphone path is verified with a simulated microphone; real phones are still being tested.
 
 ## Governance
 
