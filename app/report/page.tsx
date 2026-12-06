@@ -114,7 +114,8 @@ export default function Report() {
 
     <details className="talkit"><summary>Rather have a conversation? Talk it through with Asha</summary><AgentCard who="report">I will ask what, where and how serious, read it back, and file it.</AgentCard></details>
 
-    <div className="card form">
+    <div className="card form rp2">
+      <div className="rpcol">
       <Recorder key={round} onStart={() => { fresh(); if (sample) { setNote(""); setWard(""); setSample(""); } }} onAudio={(b) => { setAudio(b); if (b && !photo) say("photo"); }} onQuiet={() => say("quiet")}
         side={<div className="reccol"><button type="button" className={`plane ${ready ? "ready" : ""}`} disabled={busy || !ready} onClick={() => send()} aria-label={t("send", lang)}>
           {busy ? <span className="spin" /> : <svg viewBox="0 0 24 24"><path d="M3.4 20.6 21.6 12 3.4 3.4 3 10l11 2-11 2Z" /></svg>}</button><span className="reclabel">{busy ? "Working…" : t("send", lang)}</span></div>} />
@@ -137,6 +138,8 @@ export default function Report() {
       </div>
 
       <label className="field">{t("note", lang)}<textarea rows={2} maxLength={600} value={note} placeholder="Waterlogging, pothole, broken light, garbage…" onChange={(e) => { fresh(); setNote(e.target.value); }} /></label>
+      </div>
+      <div className="rpcol">
       <div className="field photo"><span>{t("photo", lang)} / video</span>
         {[[photoInput, "image/*,video/*", undefined, t("photo", lang)], [camInput, "image/*", "environment", "Take a photo with the camera"], [vidInput, "video/*", "environment", "Record a video with the camera"]].map(([ref, accept, capture, name]) => <input key={name as string} ref={ref as React.RefObject<HTMLInputElement>} className="sr-file" type="file" accept={accept as string} capture={capture as "environment" | undefined} aria-label={name as string} tabIndex={-1} onChange={(e) => { const f = e.target.files?.[0]; if (f) addMedia(f); e.target.value = ""; }} />)}
         {preview ? <figure className="shot"><img src={preview} alt="The picture that will be sent with your report" /><figcaption><span className="urgentpill ok"><Glyph name="check" />{fromVideo ? "One frame from your video" : "Photo ready"}</span><button type="button" className="chip" onClick={() => { fresh(); setPhoto(null); setPreview(""); setSharePhoto(false); }}>Remove</button></figcaption>
@@ -157,6 +160,7 @@ export default function Report() {
         {geoNote && <p className="muted small">{geoNote}</p>}
         {geo && <button type="button" className="chip" onClick={() => { setGeo(null); setGeoNote("Location removed. Only the ward will be sent."); }}>Remove location</button>}
         {(geo || ward) && <><iframe title="Map of the reported place" src={mapEmbed(mapQuery(geo ?? undefined, ward), geo ? 16 : 13)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" /><a className="small" href={mapLink(mapQuery(geo ?? undefined, ward))} target="_blank" rel="noopener">Open in Google Maps ↗</a></>}
+      </div>
       </div>
       <p className="muted small">{t("consent", lang)}</p>
       <button type="button" className="btn primary wide" disabled={busy || !ready} onClick={() => send()}>{busy ? "Working…" : t("send", lang)}</button>
