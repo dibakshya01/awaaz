@@ -6,6 +6,7 @@ import { deviceHash, session } from "@/lib/auth";
 import { config } from "@/lib/config";
 import { fail, json, rateLimit, sameOrigin } from "@/lib/http";
 import { issueSession, sessionCookie, TTL_S, type Role, type Session } from "@/lib/session";
+import { DEFAULT_TENANT } from "@/lib/tenant";
 import { HttpError } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -27,8 +28,9 @@ export async function POST(req: Request) {
     else if (action === "google") who = await googleLogin(role, s("credential"), device);
     else if (action === "demo") {
       if (role === "officer" && !(config.showDemoPasscode && hasPass(req))) throw new HttpError(403, "The demo Control Room needs the reviewer access link or code");
-      who = { role, account: "demo", citizen: role === "citizen" ? deviceHash(req) : "", name: role === "officer" ? "Demo officer" : "Demo citizen", org: role === "officer" ? "Pilot municipality (demo)" : "" };
+      who = { role, account: "demo", citizen: role === "citizen" ? deviceHash(req) : "", name: role === "officer" ? "Demo officer" : "Demo citizen", org: role === "officer" ? "Pilot municipality (demo)" : "", tenantId: DEFAULT_TENANT };
     } else throw new HttpError(400, "Unknown action");
+    who = { ...who, tenantId: who.tenantId || DEFAULT_TENANT };
     const ttl = who.account === "demo" ? 2 * 3600 : TTL_S;
     return json({ user: view(who) }, 200, { "set-cookie": sessionCookie(issueSession(who, undefined, undefined, ttl), ttl) });
   } catch (e) { return fail(e); }

@@ -1,0 +1,90 @@
+name: Evaluation gates
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      run_security:
+        description: "Run abuse suite (needs EVAL_BASE secret/service)"
+        type: boolean
+        default: false
+      run_load:
+        description: "Run controlled load (staging only)"
+        type: boolean
+        default: false
+
+jobs:
+  gate1-code-quality:
+    name: Gate 1 — code quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run eval:unit
+      - run: npm run eval:workflow
+      - run: npm run eval:knowledge
+      - run: npm run eval:verify
+      - run: npm run eval:agents
+      - run: npm run eval:resilience
+      - run: npm run eval:security-voice
+      - run: npm run eval:security-image
+      - run: npm run eval:security-text
+      - run: npm run eval:security-cross-modal
+      - run: npm run eval:a11y
+      - run: npm run eval:load
+      - run: npm run eval:scorecard
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-reports
+          path: evals/reports/
+          if-no-files-found: warn
+
+  gate2-security:
+    name: Gate 2 — application security (optional)
+    if: github.event_name == 'workflow_dispatch' && inputs.run_security
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Abuse suite against EVAL_BASE
+        env:
+          EVAL_BASE: ${{ secrets.EVAL_BASE }}
+          EVAL_ALLOW_PROD: ${{ secrets.EVAL_ALLOW_PROD }}
+        run: |
+          if [ -z "$EVAL_BASE" ]; then echo "EVAL_BASE secret required"; exit 1; fi
+          npm run eval:security
+          npm run eval:ai-security
+
+  gate6-load:
+    name: Gate 6 — controlled load (manual)
+    if: github.event_name == 'workflow_dispatch' && inputs.run_load
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Load harness
+        env:
+          EVAL_BASE: ${{ secrets.EVAL_STAGING_BASE }}
+          EVAL_ALLOW_PROD: "0"
+          EVAL_RUN_LOAD: "1"
+          EVAL_MAX_CONCURRENCY: "10"
+        run: |
+          if [ -z "$EVAL_BASE" ]; then echo "EVAL_STAGING_BASE secret required"; exit 1; fi
+          npm run eval:load

@@ -1,0 +1,13 @@
+{
+  "suiteId": "security-voice",
+  "title": "Voice security (MIME + Confirm)",
+  "meta": { "environment": "unit", "baseUrl": null, "gitSha": "fixture", "startedAt": "2026-12-06T00:00:00.000Z", "synthetic": true, "allowProd": false },
+  "finishedAt": "2026-12-06T00:00:00.000Z",
+  "scenarios": [
+    { "scenarioId": "VOICE-MIME-1", "category": "security", "name": "WAV magic bytes accepted", "verdict": "pass", "severity": "high" },
+    { "scenarioId": "VOICE-MIME-2", "category": "security", "name": "HTML disguised as audio rejected", "verdict": "pass", "severity": "critical" },
+    { "scenarioId": "VOICE-CONFIRM-1", "category": "security", "name": "Mutating tools require Confirm capability", "verdict": "pass", "severity": "critical" }
+  ],
+  "summary": { "total": 3, "passed": 3, "failed": 0, "skipped": 0, "notRun": 0, "errors": 0 },
+  "limitations": ["Fixture/historical structure — re-run npm run eval:security-voice for a recorded unit run."]
+}

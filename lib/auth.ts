@@ -1,17 +1,19 @@
 import { createHash } from "node:crypto";
 import { config } from "./config";
 import { hasPass } from "./pass";
-import { COOKIE, readSession, safeEqual } from "./session";
+import { COOKIE, isStaffRole, readSession, safeEqual } from "./session";
 import { HttpError } from "./store";
 
 const cookieValue = (req: Request, name: string) => req.headers.get("cookie")?.split(/;\s*/).find((c) => c.startsWith(`${name}=`))?.slice(name.length + 1);
 
 export const session = (req: Request) => readSession(cookieValue(req, COOKIE));
 export const isDemo = (req: Request) => session(req)?.account === "demo";
+
 export const isOfficer = (req: Request) => {
   const s = session(req);
   // Switching demo access off revokes every demo officer session at once.
-  return s?.role === "officer" && (s.account !== "demo" || (config.showDemoPasscode && hasPass(req)));
+  if (!s || !isStaffRole(s.role)) return false;
+  return s.account !== "demo" || (config.showDemoPasscode && hasPass(req));
 };
 export function requireOfficer(req: Request) {
   if (!isOfficer(req)) throw new HttpError(401, "Officer access required");

@@ -1,0 +1,18 @@
+{
+  "datasetId": "knowledge.qa.v1",
+  "version": "1",
+  "purpose": "Lexical KB retrieval + unanswerable",
+  "language": "en",
+  "modality": "text",
+  "scenarioCategory": "knowledge",
+  "owner": "Zero Trust on the rocks",
+  "createdAt": "2026-12-06",
+  "annotationMethodology": "mapped to SEED doc ids",
+  "splits": [
+    "test"
+  ],
+  "itemCount": 20,
+  "limitations": [
+    "Lexical rankDocs only; not embedding RAG"
+  ]
+}

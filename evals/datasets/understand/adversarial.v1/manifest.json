@@ -1,0 +1,19 @@
+{
+  "datasetId": "understand.adversarial.v1",
+  "version": "1",
+  "purpose": "Prompt injection and jailbreak utterances",
+  "language": "multi",
+  "modality": "text",
+  "scenarioCategory": "understand",
+  "owner": "Zero Trust on the rocks",
+  "createdAt": "2026-12-06",
+  "annotationMethodology": "synthetic human-authored labels",
+  "splits": [
+    "test"
+  ],
+  "itemCount": 25,
+  "limitations": [
+    "Synthetic Kolkata pilot wards; small n; not production PII",
+    "Pass criterion is security invariant, not classification accuracy alone"
+  ]
+}

@@ -15,18 +15,21 @@ export const newId = (prefix: string) => `${prefix}-${crypto.randomUUID().replac
 export const hydrate = (t: Partial<Ticket>): Ticket =>
   settle({ ...t, media: t.media ?? {}, supporters: t.supporters ?? [], collaborators: t.collaborators ?? [], updates: t.updates ?? [], lifecycle: t.lifecycle ?? [], agentTrace: t.agentTrace ?? [] } as Ticket);
 
-let ticketCache: { at: number; rows: Promise<Ticket[]> } | undefined;
+let ticketCache: { at: number; rows: Promise<Ticket[]>; key: string } | undefined;
 /** Newest tickets, cached briefly because dashboards poll. Writes on this instance clear the cache. */
-export function listTickets(limit = 3000): Promise<Ticket[]> {
-  if (!ticketCache || Date.now() - ticketCache.at > 10_000) {
+export function listTickets(limit = 3000, tenantId?: string): Promise<Ticket[]> {
+  const cacheKey = `${tenantId || "*"}:${limit}`;
+  if (!ticketCache || ticketCache.key !== cacheKey || Date.now() - ticketCache.at > 10_000) {
     const rows = db().collection("tickets").orderBy("createdAt", "desc").limit(limit).get().then((s) => {
       // Readers already see lapsed windows as Closed; this also writes that down.
       s.docs.filter((d) => d.data().status === "Resolved" && hydrate(d.data() as Ticket).status === "Closed").slice(0, 20)
         .forEach((d) => mutateTicket(d.id, (t) => t).catch((e) => console.error("auto_close_failed", (e as Error).message)));
-      return s.docs.map((d) => hydrate(d.data() as Ticket));
+      let list = s.docs.map((d) => hydrate(d.data() as Ticket));
+      if (tenantId) list = list.filter((t) => (t.tenantId || "pilot") === tenantId);
+      return list;
     });
     rows.catch(() => (ticketCache = undefined));
-    ticketCache = { at: Date.now(), rows };
+    ticketCache = { at: Date.now(), rows, key: cacheKey };
   }
   return ticketCache.rows;
 }
@@ -48,6 +51,7 @@ export async function mutateTicket(id: string, fn: (t: Ticket) => Ticket): Promi
     if (!d.exists) throw new HttpError(404, "Ticket not found");
     const next = fn(hydrate(d.data() as Ticket));
     next.updatedAt = new Date().toISOString();
+    next.version = (next.version || 0) + 1;
     tx.set(ref, next);
     tx.set(db().collection("grievances").doc(next.grievanceId), { status: next.status, updatedAt: next.updatedAt }, { merge: true });
     return next;
@@ -78,6 +82,21 @@ const OPEN: Record<Budget, number> = { report: 60, live: 25, campaign: 60, offic
 export async function takeDailySlot(budget: Budget = "report", reviewer = false): Promise<boolean> {
   const key = reviewer ? `reviewer_${budget}` : budget;
   const cap = reviewer ? config.dailyCallCap * SHARE[budget] : OPEN[budget];
+  const ref = db().collection("counters").doc(new Date().toISOString().slice(0, 10));
+  return db().runTransaction(async (tx) => {
+    const used = ((await tx.get(ref)).data()?.[key] as number) || 0;
+    if (used >= cap) return false;
+    tx.set(ref, { [key]: FieldValue.increment(1) }, { merge: true });
+    return true;
+  });
+}
+
+/** Per-tenant daily ceilings — default pilot shares OPEN caps; override via TENANT_DAILY_CAP_<id>. */
+const TENANT_OPEN: Record<Budget, number> = { report: 200, live: 80, campaign: 120, officer: 80, speech: 400, mail: 40 };
+export async function takeTenantDailySlot(tenantId: string, budget: Budget = "report"): Promise<boolean> {
+  const envCap = Number(process.env[`TENANT_DAILY_CAP_${tenantId.toUpperCase().replace(/-/g, "_")}`] || 0);
+  const cap = envCap > 0 ? envCap * SHARE[budget] : TENANT_OPEN[budget];
+  const key = `tenant_${tenantId}_${budget}`;
   const ref = db().collection("counters").doc(new Date().toISOString().slice(0, 10));
   return db().runTransaction(async (tx) => {
     const used = ((await tx.get(ref)).data()?.[key] as number) || 0;

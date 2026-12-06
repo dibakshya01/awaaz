@@ -1,0 +1,19 @@
+{
+  "id": "workflow.lifecycle.v1",
+  "cases": [
+    "successful complaint creation",
+    "ambiguous complaint",
+    "missing ward",
+    "duplicate complaint clustering",
+    "high-priority emergency",
+    "unauthorized officer access",
+    "work-in-progress update",
+    "repair evidence submission",
+    "invalid / same before-after image",
+    "officer resolve",
+    "citizen objection",
+    "ticket reopen",
+    "automatic closure after 48h",
+    "concurrent officer updates"
+  ]
+}

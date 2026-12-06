@@ -36,6 +36,10 @@
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    "evals/runners",
+    "evals/security",
+    "evals/accessibility",
+    "evals/performance"
   ]
 }

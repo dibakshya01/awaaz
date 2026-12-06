@@ -53,10 +53,25 @@ export function systemInstruction(role: Role, languageHint: string, agent = "") 
     : `${common} You are talking to a citizen with no login. To file a report collect what, where, ward and how serious (1 to 5), read it back, and only then call file_report. Then tell them the ticket id slowly, the department and the deadline. Help information comes from a sample pilot corpus; say so if asked how official it is. Citizens cannot close tickets. When a department marks a ticket closed, the citizen has 48 hours to object, after which it closes automatically. In danger to life, tell them to call 112.`;
 }
 
-export async function runTool(role: Role, name: string, a: Record<string, unknown>, me: string, demo = false, reviewer = false): Promise<unknown> {
+export async function runTool(
+  role: Role,
+  name: string,
+  a: Record<string, unknown>,
+  me: string,
+  demo = false,
+  reviewer = false,
+  opts: { tenantId?: string } = {},
+): Promise<unknown> {
   if (!declarations[role].some((d) => d.name === name)) throw new HttpError(403, "Tool not available");
   const str = (k: string) => String(a[k] ?? "").slice(0, 800);
   const id = () => str("ticket_id").trim().toUpperCase();
+  const tenantId = opts.tenantId;
+  const scoped = async (ticketId: string) => {
+    const t = await getTicket(ticketId);
+    if (!t) throw new HttpError(404, "Ticket not found");
+    if (tenantId && (t.tenantId || "pilot") !== tenantId) throw new HttpError(404, "Ticket not found");
+    return t;
+  };
   switch (name) {
     case "file_report": {
       if (!(await takeDailySlot("report", reviewer))) throw new HttpError(429, "Daily demo limit reached");
@@ -64,12 +79,12 @@ export async function runTool(role: Role, name: string, a: Record<string, unknow
       return { ticket_id: r.ticket.id, status: r.ticket.status, department: r.ticket.department, due_by: r.ticket.slaDueAt.slice(0, 10), priority_score: r.priorityScore, other_people_affected: Math.max(0, r.frequency - 1) };
     }
     case "my_reports":
-      return rank(await listTickets()).filter((t) => t.citizenHash === me).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 8).map((t) => ({ ticket_id: t.id, issue: t.summary, status: STATE_LABEL[t.status], department: t.department, can_object_until: t.status === "Resolved" ? objectionDeadline(t) : undefined, latest_update: t.updates.at(-1)?.message }));
+      return rank(await listTickets(3000, tenantId)).filter((t) => t.citizenHash === me).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 8).map((t) => ({ ticket_id: t.id, issue: t.summary, status: STATE_LABEL[t.status], department: t.department, can_object_until: t.status === "Resolved" ? objectionDeadline(t) : undefined, latest_update: t.updates.at(-1)?.message }));
     case "ward_priorities":
     case "priorities":
-      return topClusters(await listTickets(), a.ward ? str("ward") : undefined, me, 6).map((t) => ({ ticket_id: t.id, issue: t.summary, ward: t.ward, severity: t.severity, reports: t.frequency, score: t.priorityScore, status: t.status, department: t.department, emergency: t.emergency }));
-    case "me_too": { const t = await support(id(), me); return { ok: true, supporters: t.supporters.length }; }
-    case "object_to_closure": { const t = await citizenObject(id(), me, str("reason")); return { ticket_id: t.id, status: "Reopened, in progress" }; }
+      return topClusters(await listTickets(3000, tenantId), a.ward ? str("ward") : undefined, me, 6).map((t) => ({ ticket_id: t.id, issue: t.summary, ward: t.ward, severity: t.severity, reports: t.frequency, score: t.priorityScore, status: t.status, department: t.department, emergency: t.emergency }));
+    case "me_too": { await scoped(id()); const t = await support(id(), me); return { ok: true, supporters: t.supporters.length }; }
+    case "object_to_closure": { await scoped(id()); const t = await citizenObject(id(), me, str("reason")); return { ticket_id: t.id, status: "Reopened, in progress" }; }
     case "municipal_help": { const hits = findFaq(str("topic")); return hits.length ? hits : { not_found: true, known_services: FAQ.map((f) => f.title) }; }
     case "book_appointment": {
       const f = FAQ.find((x) => x.id === str("service"));
@@ -82,11 +97,10 @@ export async function runTool(role: Role, name: string, a: Record<string, unknow
       return (await listCampaigns()).filter((c) => c.status === "live").slice(0, 5).map((c) => ({ campaign_id: c.id, title: c.title, ward: c.ward, questions: c.questions }));
     case "answer_campaign": { if (!(await takeDailySlot("campaign", reviewer))) throw new HttpError(429, "Daily demo limit reached"); const r = await respond(str("campaign_id"), { citizenHash: me, ward: str("ward"), text: str("answer") }); return { recorded: true, understood_as: r.summary }; }
     case "ticket_details": {
-      const t = await getTicket(id());
-      if (!t) throw new HttpError(404, "Ticket not found");
+      const t = await scoped(id());
       return { ticket_id: t.id, issue: t.summary, ward: t.ward, severity: t.severity, status: t.status, department: t.department, support_from: t.collaborators, due_by: t.slaDueAt.slice(0, 10), photo: t.photoObservation, history: t.lifecycle.map((l) => `${l.state} by ${l.by}`) };
     }
-    case "move_ticket": { const r = await officerTransition(id(), str("to") as TicketState, { note: str("note"), by: demo ? "demo officer (voice)" : "officer (voice)", demo }); return { ticket_id: r.ticket.id, status: r.ticket.status, citizen_told: r.update?.message, delivery: r.update?.delivery }; }
+    case "move_ticket": { await scoped(id()); const r = await officerTransition(id(), str("to") as TicketState, { note: str("note"), by: demo ? "demo officer (voice)" : "officer (voice)", demo }); return { ticket_id: r.ticket.id, status: r.ticket.status, citizen_told: r.update?.message, delivery: r.update?.delivery }; }
     case "search_knowledge": { const hits = await searchDocs(str("query")); return hits.length ? hits.map((d) => ({ id: d.id, title: d.title, kind: d.kind, department: d.department, text: d.body })) : { not_found: true }; }
     case "add_document": { const d = await addDoc({ title: str("title"), kind: str("kind"), body: str("body"), by: demo ? "demo officer (voice)" : "officer (voice)" }); return { added: true, id: d.id, title: d.title }; }
     case "update_document": { const d = await amendDoc(str("document_id"), str("change"), demo ? "demo officer (voice)" : "officer (voice)"); return { updated: true, id: d.id, title: d.title }; }

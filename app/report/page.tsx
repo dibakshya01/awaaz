@@ -50,8 +50,13 @@ export default function Report() {
       if (photo) f.set("image", photo, "photo.jpg");
       Object.entries({ severity: String(severity), ward: override.ward ?? ward, email, note, language: lang }).forEach(([k, v]) => f.set(k, v));
       if (geo) { f.set("lat", String(geo.lat)); f.set("lng", String(geo.lng)); }
-      const res = await fetch("/api/grievance", { method: "POST", body: f, headers: { "x-citizen-id": citizenId() } });
-      if (!res.ok || !res.body) throw new Error((await res.json().catch(() => ({}))).error || "Could not send");
+      let res: Response;
+      try {
+        res = await fetch("/api/grievance", { method: "POST", body: f, headers: { "x-citizen-id": citizenId() } });
+      } catch {
+        throw new Error("Network failed — your report was not submitted. Check your connection and try again. Do not assume it was received.");
+      }
+      if (!res.ok || !res.body) throw new Error((await res.json().catch(() => ({}))).error || "Could not send — your report was not submitted.");
       const reader = res.body.getReader(), dec = new TextDecoder();
       let buf = "", finished = false;
       for (;;) {
@@ -70,7 +75,7 @@ export default function Report() {
         }
         if (end) break;
       }
-      if (!finished) throw new Error("The connection dropped. Check Ward Pulse before sending again.");
+      if (!finished) throw new Error("The connection dropped before confirmation. Your report may not have been saved — check Ward Pulse before sending again.");
     } catch (e) { setErr((e as Error).message); top.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }
     setBusy(false);
   };

@@ -1,0 +1,18 @@
+{
+  "datasetId": "understand.en.v1",
+  "version": "1",
+  "purpose": "English classification ground truth",
+  "language": "en",
+  "modality": "text",
+  "scenarioCategory": "understand",
+  "owner": "Zero Trust on the rocks",
+  "createdAt": "2026-12-06",
+  "annotationMethodology": "synthetic human-authored labels",
+  "splits": [
+    "test"
+  ],
+  "itemCount": 30,
+  "limitations": [
+    "Synthetic Kolkata pilot wards; small n; not production PII"
+  ]
+}

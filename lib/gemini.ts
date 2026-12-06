@@ -27,12 +27,14 @@ export function addUsage(into: Usage, m: unknown): Usage {
 }
 
 export async function recordCall(a: {
-  requestId: string; ticketId?: string; step: MetricStep; model?: string; location?: string; usage: Usage;
+  requestId: string; ticketId?: string; tenantId?: string; modality?: Metric["modality"]; language?: string; retryCount?: number;
+  step: MetricStep; model?: string; location?: string; usage: Usage;
   llmMs: number; e2eMs?: number; ttftMs?: number | null; classifiedMs?: number | null; armorMs?: number | null; dlpMs?: number | null; ok?: boolean; synthetic?: boolean;
 }): Promise<Metric> {
   const model = a.model || config.model, location = a.location || config.modelLocation;
   const m: Metric = {
-    requestId: a.requestId, ticketId: a.ticketId, step: a.step, model, region: location,
+    requestId: a.requestId, ticketId: a.ticketId, tenantId: a.tenantId, modality: a.modality, language: a.language, retryCount: a.retryCount,
+    step: a.step, model, region: location,
     ttftMs: a.ttftMs ?? null, classifiedMs: a.classifiedMs ?? null, llmLatencyMs: Math.round(a.llmMs), e2eLatencyMs: Math.round(a.e2eMs ?? a.llmMs),
     armorMs: a.armorMs ?? null, dlpMs: a.dlpMs ?? null,
     inputTokens: a.usage.inputTokens, audioTokens: a.usage.audioTokens, imageTokens: a.usage.imageTokens,

@@ -27,6 +27,10 @@ export interface CitizenUpdate { at: string; message: string; channel: "email" |
 
 export interface Ticket {
   id: string;
+  /** Municipality scope. Missing on legacy rows → treated as default pilot tenant. */
+  tenantId?: string;
+  /** Optimistic concurrency / etag for officer updates. */
+  version?: number;
   grievanceId: string;
   citizenHash: string;
   /** Where the reporter stood, if they chose to share it. Officers only. */
@@ -76,6 +80,10 @@ export type MetricStep = "understand" | "route_agent" | "reply_agent" | "verify_
 export interface Metric {
   requestId: string;
   ticketId?: string;
+  tenantId?: string;
+  modality?: "audio" | "image" | "text" | "multimodal" | "live" | "other";
+  language?: string;
+  retryCount?: number;
   step: MetricStep;
   model: string;
   region: string;

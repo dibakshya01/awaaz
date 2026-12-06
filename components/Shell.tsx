@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
 import { LANGS, t, type UiLang } from "@/lib/i18n";
+import A11yPrefs from "./A11yPrefs";
 import CitizenTabs, { CITIZEN } from "./CitizenNav";
 import ThemeToggle from "./ThemeToggle";
 
@@ -58,6 +59,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         <nav>{marketing ? <><Link href="/">Home</Link><a href="/#coverage">Coverage</a><a href="/#pricing">Plans</a><Link href="/brochure">Brochure</Link></>
           : null}</nav>
         <div className="actions">
+          <A11yPrefs />
           <ThemeToggle />
           {!city && <select value={lang} onChange={(e) => setLang(e.target.value as UiLang)} aria-label="Language">{LANGS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>}
           {user ? <>{!marketing && officer && city && <Link className="chip switch" href="/citizen">View as resident</Link>}

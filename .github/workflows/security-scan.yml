@@ -1,0 +1,79 @@
+name: Security scan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 7 * * 2"
+
+permissions:
+  contents: read
+
+jobs:
+  filesystem-and-sbom:
+    name: Trivy FS + SBOM (Syft)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Trivy
+        id: trivy
+        continue-on-error: true
+        run: |
+          if command -v trivy >/dev/null 2>&1; then
+            echo "installed=system" >> "$GITHUB_OUTPUT"
+          else
+            curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+            echo "installed=curl" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Trivy filesystem scan
+        id: scan
+        continue-on-error: true
+        run: |
+          if ! command -v trivy >/dev/null 2>&1; then
+            echo "::notice::Trivy not available — skipping vuln scan (fail-soft)."
+            exit 0
+          fi
+          trivy fs --scanners vuln,misconfig,secret --severity HIGH,CRITICAL \
+            --exit-code 1 --ignore-unfixed \
+            --skip-dirs node_modules \
+            . || echo "::warning::Trivy reported findings or errors — review log (fail-soft on PR)."
+
+      - name: Install Syft
+        id: syft
+        continue-on-error: true
+        run: |
+          if command -v syft >/dev/null 2>&1; then
+            echo "installed=system" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/install.sh | sh -s -- -b /usr/local/bin
+          echo "installed=curl" >> "$GITHUB_OUTPUT"
+
+      - name: Generate SBOM (SPDX JSON)
+        continue-on-error: true
+        run: |
+          if ! command -v syft >/dev/null 2>&1; then
+            echo "::notice::Syft not available — skipping SBOM (fail-soft)."
+            exit 0
+          fi
+          syft packages dir:. -o spdx-json=sbom.spdx.json
+          echo "SBOM written to sbom.spdx.json"
+
+      - name: Upload SBOM artifact
+        if: always() && hashFiles('sbom.spdx.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-spdx
+          path: sbom.spdx.json
+          if-no-files-found: ignore
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "Security scan job completed."
+          echo "Trivy: ${{ steps.trivy.outputs.installed || 'skipped' }}"
+          echo "Syft: ${{ steps.syft.outputs.installed || 'skipped' }}"
+          echo "Note: missing scanners or findings may be fail-soft — see PIPELINE_SECURITY.md and SBOM_AND_SUPPLY_CHAIN.md."

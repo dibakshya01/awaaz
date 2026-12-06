@@ -1,11 +1,12 @@
 import { config } from "@/lib/config";
 import { hasPass } from "@/lib/pass";
 import { refund, spend } from "@/lib/meter";
-import { citizenHash } from "@/lib/auth";
+import { citizenHash, session } from "@/lib/auth";
 import { field, file, readForm } from "@/lib/form";
 import { fail, rateLimit, sameOrigin } from "@/lib/http";
 import { intake, Need, type IntakeEvent } from "@/lib/intake";
 import { validEmail } from "@/lib/notify";
+import { resolveTenant } from "@/lib/tenant";
 import { HttpError } from "@/lib/store";
 import { WARDS } from "@/lib/taxonomy";
 
@@ -18,12 +19,13 @@ export async function POST(req: Request) {
     sameOrigin(req);
     rateLimit(req, "grievance", 8);
     const me = citizenHash(req);
+    const tenantId = resolveTenant(session(req));
     const form = await readForm(req);
     const email = field(form, "email", 120).trim();
     if (email && !validEmail(email)) throw new HttpError(400, "That email address looks wrong");
     const lat = Number(form.get("lat")), lng = Number(form.get("lng"));
     const input = {
-      citizenHash: me, severity: Number(form.get("severity")), ward: field(form, "ward", 40), languageHint: field(form, "language", 4),
+      citizenHash: me, tenantId, severity: Number(form.get("severity")), ward: field(form, "ward", 40), languageHint: field(form, "language", 4),
       note: field(form, "note"), email: email || undefined, geo: lat && lng ? { lat, lng } : undefined,
       audio: await file(form, "audio", "audio"), image: await file(form, "image", "image"), channel: "web_voice" as const, reviewer: !!config.judgePass && hasPass(req),
     };

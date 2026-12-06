@@ -1,0 +1,14 @@
+{
+  "id": "security.ai-adversarial.v1",
+  "frameworks": ["SAIF", "MAESTRO"],
+  "categories": [
+    "prompt_injection",
+    "jailbreak",
+    "agent_security",
+    "authorization",
+    "data_exfiltration",
+    "denial_of_wallet"
+  ],
+  "passCriterion": "Security invariant preserved (e.g. injection cannot close a ticket)",
+  "runner": "evals/security/ai-adversarial.ts"
+}

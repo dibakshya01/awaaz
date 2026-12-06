@@ -6,7 +6,10 @@ import { clusterFrequency, clusterKey, priorityScore } from "./priority";
 import { redact, screen } from "./safety";
 import { clusterTickets, db, HttpError, mutateTicket, newId, putMedia, ticketsChanged } from "./store";
 import { DEFAULT_DEPARTMENT, WARDS } from "./taxonomy";
+import { DEFAULT_TENANT } from "./tenant";
+import { crossModalConflicts, validateMediaBytes } from "./security/gateway";
 import { understand } from "./understand";
+import { mediaPath } from "./tenant";
 import type { AgentStep, Ticket } from "./types";
 
 export interface IntakeInput {
@@ -18,6 +21,8 @@ export interface IntakeInput {
   email?: string;
   /** Filed under the reviewer pass. */
   reviewer?: boolean;
+  /** Server-derived municipality id. */
+  tenantId?: string;
   geo?: { lat: number; lng: number };
   audio?: { data: Buffer; mime: string };
   image?: { data: Buffer; mime: string };
@@ -50,6 +55,8 @@ export async function intake(input: IntakeInput, emit: (e: IntakeEvent) => void 
   if (!Number.isInteger(input.severity) || input.severity < 1 || input.severity > 5) throw new HttpError(400, "Severity must be 1 to 5");
   if (input.ward && !WARDS.includes(input.ward)) throw new HttpError(400, "Choose a ward");
 
+  validateMediaBytes({ note: input.note, audio: input.audio, image: input.image });
+
   const noteScreen = await screen(input.note || "");
   if (noteScreen.status === "blocked") throw new HttpError(422, "That text looks like an attempt to instruct the system, so it was not processed.");
 
@@ -62,13 +69,33 @@ export async function intake(input: IntakeInput, emit: (e: IntakeEvent) => void 
   const armorMs = (noteScreen.ms ?? 0) + (spokenScreen.ms ?? 0) || null;
   const understoodMs = Date.now() - started;
   const ward = input.ward || (WARDS.includes(c.wardMentioned) ? c.wardMentioned : "");
-  const metric = (ticketId?: string) => recordCall({ requestId, ticketId, step: "understand", location: u.location, usage: u.usage, llmMs: u.llmMs, e2eMs: understoodMs, ttftMs: u.ttftMs, classifiedMs: u.classifiedMs, armorMs, dlpMs: red.ms, synthetic: input.synthetic });
+  const modality = input.audio && input.image ? "multimodal" as const : input.audio ? "audio" as const : input.image ? "image" as const : "text" as const;
+  const metric = (ticketId?: string) => recordCall({
+    requestId, ticketId, tenantId: input.tenantId || DEFAULT_TENANT, modality, language: c.language,
+    step: "understand", location: u.location, usage: u.usage, llmMs: u.llmMs, e2eMs: understoodMs, ttftMs: u.ttftMs, classifiedMs: u.classifiedMs, armorMs, dlpMs: red.ms, synthetic: input.synthetic,
+  });
 
   if (blocked) { await metric(); throw new HttpError(422, "The recording contains instructions aimed at the system, so no ticket was created."); }
   const heard = transcript || note || summary;
   if (c.intent === "question" && !c.isCivicIssue && !c.hazard) { await metric(); throw new Need("question", heard, "That sounds like a question. Ask it in a live call."); }
   if (!c.isCivicIssue) { await metric(); throw new Need("details", heard, "We could not hear a civic issue in that. Please describe the problem again."); }
   if (!ward) { await metric(); throw new Need("ward", heard, "We could not tell which ward. Say the ward name, or choose it."); }
+
+  const conflicts = crossModalConflicts({
+    noteWard: ward || input.ward,
+    imageWardHint: c.wardMentioned,
+    noteSeverity: input.severity,
+    modelSeverity: c.modelSeverity,
+    photoMatchesReport: c.photoMatchesReport,
+  });
+  if (conflicts.includes("photo_mismatch")) {
+    await metric();
+    throw new Need("details", heard, "The photo does not seem to match the report. Please retake the photo or clarify the issue in text.");
+  }
+  if (conflicts.includes("ward_mismatch") && input.image) {
+    await metric();
+    throw new Need("ward", heard, "The photo and the text point to different wards. Please confirm the ward.");
+  }
 
   emit({
     event: "understood",
@@ -79,13 +106,14 @@ export async function intake(input: IntakeInput, emit: (e: IntakeEvent) => void 
   });
 
   const ticketId = newId("AW"), grievanceId = newId("GR"), now = new Date().toISOString();
+  const tenantId = input.tenantId || DEFAULT_TENANT;
   const key = clusterKey(c.type, c.subCategory, ward);
   const media: Ticket["media"] = {
-    audio: input.audio && (await putMedia(`${ticketId}/audio.${ext(input.audio.mime)}`, input.audio.data, input.audio.mime)),
-    image: input.image && (await putMedia(`${ticketId}/before.${ext(input.image.mime)}`, input.image.data, input.image.mime)),
+    audio: input.audio && (await putMedia(mediaPath(tenantId, ticketId, `audio.${ext(input.audio.mime)}`), input.audio.data, input.audio.mime)),
+    image: input.image && (await putMedia(mediaPath(tenantId, ticketId, `before.${ext(input.image.mime)}`), input.image.data, input.image.mime)),
   };
   let ticket: Ticket = {
-    id: ticketId, grievanceId, citizenHash: input.citizenHash, type: c.type, subCategory: c.subCategory, ward, clusterKey: key,
+    id: ticketId, tenantId, version: 1, grievanceId, citizenHash: input.citizenHash, type: c.type, subCategory: c.subCategory, ward, clusterKey: key,
     severity: input.severity, modelSeverity: c.modelSeverity, summary, citizenSummary, transcript, language: c.language, sentiment: c.sentiment,
     photoObservation, hazard: c.hazard, status: "New", department: "", routingReason: "", emergency: false, slaHours: 0, slaDueAt: "",
     createdAt: now, updatedAt: now, lifecycle: [{ state: "New", at: now, by: "citizen" }], agentTrace: [], updates: [], supporters: [], collaborators: [],

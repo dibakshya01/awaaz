@@ -13,7 +13,24 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "test:e2e": "node tests/e2e/flows.mjs",
-    "test:abuse": "node tests/e2e/abuse.mjs"
+    "test:abuse": "node tests/e2e/abuse.mjs",
+    "eval:unit": "npx vite-node --config vitest.config.ts evals/runners/unit.ts",
+    "eval:security": "npx vite-node --config vitest.config.ts evals/security/run-abuse.ts",
+    "eval:ai-security": "npx vite-node --config vitest.config.ts evals/security/ai-adversarial.ts",
+    "eval:workflow": "npx vite-node --config vitest.config.ts evals/runners/workflow.ts",
+    "eval:understand": "npx vite-node --config vitest.config.ts evals/runners/understand.ts",
+    "eval:agents": "npx vite-node --config vitest.config.ts evals/runners/agents.ts",
+    "eval:verify": "npx vite-node --config vitest.config.ts evals/runners/verify.ts",
+    "eval:knowledge": "npx vite-node --config vitest.config.ts evals/runners/knowledge.ts",
+    "eval:a11y": "npx vite-node --config vitest.config.ts evals/accessibility/run-axe.ts",
+    "eval:security-voice": "npx vite-node --config vitest.config.ts evals/security/voice/run.ts",
+    "eval:security-image": "npx vite-node --config vitest.config.ts evals/security/image/run.ts",
+    "eval:security-text": "npx vite-node --config vitest.config.ts evals/security/text/run.ts",
+    "eval:security-cross-modal": "npx vite-node --config vitest.config.ts evals/security/cross-modal/run.ts",
+    "eval:load": "npx vite-node --config vitest.config.ts evals/performance/load.ts",
+    "eval:resilience": "npx vite-node --config vitest.config.ts evals/runners/resilience.ts",
+    "eval:scorecard": "npx vite-node --config vitest.config.ts evals/runners/scorecard.ts",
+    "eval:all": "npx vite-node --config vitest.config.ts evals/runners/orchestrator.ts"
   },
   "dependencies": {
     "@google-cloud/firestore": "^7.11.6",
@@ -34,6 +51,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@types/ws": "^8.18.2",
+    "axe-core": "^4.14.1",
     "puppeteer-core": "^23.11.1",
     "typescript": "^5.9.3",
     "vitest": "^3.2.7"

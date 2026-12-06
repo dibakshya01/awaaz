@@ -10,3 +10,6 @@ next-env.d.ts
 *key*.json
 .claude/
 test-output/
+evals/reports/*
+!evals/reports/.gitkeep
+!evals/reports/fixtures/

@@ -1,0 +1,18 @@
+{
+  "datasetId": "understand.codemix.v1",
+  "version": "1",
+  "purpose": "HI-EN / BN-EN code-mixing",
+  "language": "mixed",
+  "modality": "text",
+  "scenarioCategory": "understand",
+  "owner": "Zero Trust on the rocks",
+  "createdAt": "2026-12-06",
+  "annotationMethodology": "synthetic human-authored labels",
+  "splits": [
+    "test"
+  ],
+  "itemCount": 15,
+  "limitations": [
+    "Synthetic Kolkata pilot wards; small n; not production PII"
+  ]
+}

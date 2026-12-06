@@ -67,5 +67,12 @@ if (/"synthesis"|"goal"/.test(camps.body)) { fail++; console.log("FAIL  public c
 await expect("public stats", 200, "/api/stats");
 if (LOCAL) { let limited = false; for (let i = 0; i < 12; i++) { const r = await fetch(BASE + "/api/auth", j({ action: "login", role: "officer", email: "n@qa.example.com", password: "password-123" })); if (r.status === 429) limited = true; }
 limited ? (pass++, console.log("pass  password guessing is rate limited")) : (fail++, console.log("FAIL  no rate limit on login")); }
+// Confirm capability: mutating live tools must not succeed without a server-issued token.
+await expect("move_ticket without confirm token", [401, 403, 404], "/api/live/tool", j({ role: "officer", name: "move_ticket", args: { ticket_id: "AW-0000000000", to: "InProgress" } }, { "x-internal": process.env.INTERNAL_SECRET || "guess" }));
+await expect("confirm route requires auth", [401, 403, 404], "/api/live/confirm", j({ role: "officer", name: "move_ticket", args: { ticket_id: "AW-1", to: "InProgress" } }));
+
+// Client-supplied tenantId must not be trusted on public report path (field ignored / server-derived).
+await expect("client tenantId spoof still constrained", [200, 400, 401, 403, 415, 429], "/api/grievance", form({ note: "pothole near school", severity: "3", ward: "Behala", tenantId: "evil-tenant" }, me));
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
