@@ -6,7 +6,7 @@ Team **Zero Trust on the rocks** · Build with Google Gemini · Open Innovation:
 
 **Demo video:** https://youtu.be/Hl_qf4NBPG4
 
-**Live:** https://awaaz-912923310481.asia-south1.run.app · Reviewers: use the access link in the submission to open the demo Control Room.
+**Live:** https://awaaz-912923310481.asia-south1.run.app · No access code is needed: on the City side, choose Enter as demo officer.
 
 ## What it is
 
@@ -93,9 +93,9 @@ Sensitive Data Protection redacts text before it is stored (fails closed). Model
 
 Google sign-in works for listed test users (the consent screen is in testing mode). Email callbacks go through Resend to approved inboxes, or through a configured mailbox (`SMTP_USER`, `SMTP_PASSWORD`), which also reaches reviewers at the address they enter, within a daily cap. Everyone else sees and hears updates in the app. Prototype: sample wards, sample help corpus and knowledge documents, one frame (not the whole clip) from a video, Google Maps as an embedded view, sample petition contacts and illustrative pricing and scenarios. Replayed records are labelled synthetic. Anyone holding the reviewer pass can see redacted transcripts and report photos in the demo Control Room and move tickets forward. Rate limits are per instance. Petitions are not delivered to any authority. Phone and WhatsApp ingestion, BigQuery analytics, email verification and a full role hierarchy are roadmap.
 
-## Open demo and reviewer access
+## Open demo
 
-Anyone can browse, and try a few reports and calls each day from a small shared allowance. Reviewers get an access link (or code) with the submission: it unlocks the full limits, a separate daily pool that visitors cannot drain, and the demo Control Room. The code is not in this repository.
+Nothing needs an access code. Anyone can report, talk to the voice agents and open the demo Control Room with one click (City, then Enter as demo officer). Each visitor gets a daily allowance of model calls (reports 8, live calls 6, campaign answers 8, guide turns 60) inside shared daily ceilings, so a public link cannot drain the credits. The old reviewer link (`/judge/<code>`) still works and draws from a separate, larger pool, but nothing depends on it. `DEMO_OPEN=false` closes the demo officer again.
 
 ## Run it
 
