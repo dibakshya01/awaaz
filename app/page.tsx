@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import Coverage from "@/components/marketing/Coverage";
 import VoiceConsole from "@/components/marketing/VoiceConsole";
-import { Count, Reveal, ScrollCue, Voices } from "@/components/marketing/Motion";
+import { Count, Fit, Reveal, ScrollCue, Voices } from "@/components/marketing/Motion";
 import Glyph from "@/components/Glyph";
 import { ArrowIcon, MicIcon } from "@/components/Icons";
 import Showcase from "@/components/marketing/Showcase";
@@ -26,6 +26,7 @@ export default function Home() {
   useEffect(() => { fetch("/api/auth").then((r) => r.json()).then((a) => setReviewer(!!a.pass)).catch(() => {}); }, []);
   return (<div className="landing">
     <Reveal />
+    <Fit />
     {reviewer && <div className="card reviewer" role="status"><i aria-hidden="true"><Glyph name="check" /></i><p><b>Reviewer access is on</b><span>Both sides are open to you. Pick one to start.</span></p><div><Link className="btn primary" href="/citizen">Resident side</Link><Link className="btn" href="/login?as=officer">Control Room</Link></div></div>}
     <section className="hero2">
       <div className="hero-copy">

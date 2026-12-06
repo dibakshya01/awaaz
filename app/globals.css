@@ -1239,3 +1239,13 @@ footer nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;margi
 .seg2{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:14px 0 18px;border-radius:16px;background:var(--well,var(--line-2));border:1px solid var(--line)}
 .seg2 button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 10px;border:0;border-radius:12px;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer}
 .seg2 button.on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}.seg2 svg{width:18px;height:18px;flex:none}
+
+/* Section fit is set per window by <Fit/>; these keep the pieces around the sections tidy. */
+@media(min-width:1001px){
+  html:has(.landing){scroll-padding-top:var(--lp-head,80px)}
+  .landing>section{scroll-margin-top:var(--lp-head,80px)}
+  .landing>.reviewer{margin:14px auto 16px}
+  .landing>.hero2{padding-block:0}
+  .landing>.hero2 .vc{zoom:1}
+  .landing>.coverage .worldmap{max-height:440px}
+}

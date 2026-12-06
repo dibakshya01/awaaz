@@ -35,6 +35,38 @@ export function ScrollCue() {
   return <button type="button" aria-label="See how it works" className={`cue2 ${gone ? "gone" : ""}`} tabIndex={gone ? -1 : 0} onClick={() => document.getElementById("more")?.scrollIntoView({ behavior: "smooth" })}><i aria-hidden="true" /><i aria-hidden="true" /><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 6 6 6 6-6" /><path d="m6 13 6 6 6-6" /></svg></span></button>;
 }
 
+/**
+ * On laptop and desktop windows each landing section is sized to the window: it is measured, then scaled so its
+ * content fills the space under the header without spilling, and centred there. Re-run when the window changes.
+ */
+export function Fit() {
+  useEffect(() => {
+    const run = () => {
+      const head = document.querySelector<HTMLElement>("header.top")?.offsetHeight ?? 80;
+      const banner = document.querySelector<HTMLElement>(".landing>.reviewer");
+      document.documentElement.style.setProperty("--lp-head", `${head}px`);
+      document.querySelectorAll<HTMLElement>(".landing>section:not(.lp-story):not(.closing)").forEach((s) => {
+        s.style.removeProperty("zoom"); s.style.removeProperty("min-height");
+        if (window.innerWidth <= 1000) return;
+        let room = window.innerHeight - head;
+        if (banner && s.classList.contains("hero2")) room -= banner.offsetHeight + 30;
+        let z = 1;
+        for (let k = 0; k < 3; k++) {
+          s.style.setProperty("min-height", "0px"); s.style.setProperty("zoom", String(z));
+          const natural = s.getBoundingClientRect().height / z;
+          z = Math.max(0.7, Math.min(1.3, room / natural));
+        }
+        s.style.setProperty("zoom", z.toFixed(3)); s.style.setProperty("min-height", `${(room / z).toFixed(1)}px`);
+      });
+    };
+    run();
+    const timers = [setTimeout(run, 400), setTimeout(run, 1600)];
+    window.addEventListener("resize", run); document.fonts?.ready.then(run).catch(() => {});
+    return () => { timers.forEach(clearTimeout); window.removeEventListener("resize", run); };
+  }, []);
+  return null;
+}
+
 /** Sections rise into place as they are reached, and a thin line shows how far down you are. */
 export function Reveal() {
   const [p, setP] = useState(0);
