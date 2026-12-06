@@ -1,21 +1,43 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { citizenId, ms, openMic } from "@/lib/client";
-import { calendarLink } from "@/lib/geo";
+import Link from "next/link";
+import { calendarLink, mapLink } from "@/lib/geo";
 import { PERSONAS, type PersonaKey } from "@/lib/personas";
 import { Persona } from "./Avatar";
 import Glyph, { type GlyphName } from "./Glyph";
 import VoiceWave from "./VoiceWave";
 
-const CAN: [GlyphName, string, string][] = [["building", "Answers service questions", "Certificates, documents, office visits"], ["inbox", "Checks your reports", "Status, department and deadline"], ["users", "Adds your voice", "Supports an issue a neighbour raised"], ["mic", "Files a new report", "Asks what, where and how serious"]];
+const CAN: [GlyphName, string, string][] = [["building", "Guides you through a service", "Documents, nearest office on the map, a visit booked"], ["inbox", "Checks your reports", "Status, department and deadline"], ["users", "Adds your voice", "Supports an issue a neighbour raised"], ["mic", "Files a new report", "Asks what, where and how serious"]];
 
-type Line = { who: "you" | "agent" | "tool"; text: string; href?: string; ok?: boolean; facts?: [string, string][] };
+type Line = { who: "you" | "agent" | "tool"; text: string; href?: string; ok?: boolean; facts?: [string, string][]; name?: string; result?: unknown };
 const words = (s: string) => s.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 /** A tool result as a few readable facts, not raw JSON. */
 function facts(r: unknown): [string, string][] {
   if (Array.isArray(r)) return [["Found", `${r.length} ${r.length === 1 ? "item" : "items"}`]];
   if (!r || typeof r !== "object") return r == null ? [] : [["Result", String(r).slice(0, 120)]];
   return Object.entries(r as Record<string, unknown>).filter(([, v]) => v !== null && v !== undefined && v !== "" && (typeof v !== "object" || Array.isArray(v))).slice(0, 5).map(([k, v]) => [words(k), (Array.isArray(v) ? (v.every((x) => typeof x !== "object") ? v.join(", ") : `${v.length} items`) : String(v)).slice(0, 120)]);
+}
+
+const wa = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;
+const shareText = async (title: string, text: string) => { try { if (navigator.share) await navigator.share({ title, text }); else await navigator.clipboard.writeText(text); } catch { /* the person closed the share sheet */ } };
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/** What a tool found, as a card the caller can read, open and share. Null means: show the plain facts instead. */
+function rich(name: string, r: any): React.ReactNode | null {
+  if (name === "municipal_help" && Array.isArray(r)) return r.map((f: any) => {
+    const text = `${f.title}\nOffice: ${f.office} (${f.officer})\nBring: ${(f.documents || []).join(", ") || "no documents"}\nTakes: ${f.timeline}\n${f.steps}\nFrom Awaaz (pilot, sample guidance)`;
+    return <div key={f.id} className="tc"><div className="tc-top"><b>{f.title}</b><span className="tc-tag">Sample guidance</span></div>
+      <dl><div><dt>Office</dt><dd>{f.office}</dd></div><div><dt>Desk</dt><dd>{f.officer}</dd></div><div><dt>Takes</dt><dd>{f.timeline}</dd></div></dl>
+      {f.documents?.length > 0 && <><span className="tc-h">Bring with you</span><ul className="tc-list">{f.documents.map((d: string) => <li key={d}><Glyph name="check" />{d}</li>)}</ul></>}
+      <p className="tc-steps">{f.steps}</p>
+      <div className="tc-acts"><a className="chip" href={mapLink(`${f.office} near Kolkata`)} target="_blank" rel="noopener"><Glyph name="pin" /> Find on map</a><a className="chip" href={wa(text)} target="_blank" rel="noopener"><Glyph name="send" /> WhatsApp</a><button type="button" className="chip" onClick={() => shareText(f.title, text)}><Glyph name="share" /> Share</button></div></div>;
+  });
+  if (name === "find_office" && r?.map_url) return <div className="tc"><div className="tc-top"><b>{r.office}</b><span className="tc-tag">Map search</span></div><p className="tc-steps">{r.desk} · near {r.near}. This opens a map search; Awaaz has no official address list in the pilot.</p><div className="tc-acts"><a className="btn primary sm" href={r.map_url} target="_blank" rel="noopener"><Glyph name="pin" /> Open in Google Maps</a></div></div>;
+  if (name === "my_reports" && Array.isArray(r)) return r.length ? <div className="tc"><ul className="tc-rows">{r.map((t: any) => <li key={t.ticket_id}><span><b>{t.issue}</b><small>{t.ticket_id} · {t.department}</small></span><em>{t.status}</em></li>)}</ul><div className="tc-acts"><Link className="chip" href="/pulse"><Glyph name="inbox" /> Open My reports</Link></div></div> : <div className="tc"><p className="tc-steps">No reports from this device yet.</p></div>;
+  if (name === "ward_priorities" && Array.isArray(r)) return <div className="tc"><ul className="tc-rows">{r.map((t: any) => <li key={t.ticket_id}><span><b>{t.issue}</b><small>{t.ward} · {t.reports} {t.reports === 1 ? "report" : "reports"} · {t.department}</small></span><Link className="chip" href={`/pulse?view=feed&issue=${t.ticket_id}`}>See</Link></li>)}</ul></div>;
+  if (name === "file_report" && r?.ticket_id) { const text = `I reported a civic issue on Awaaz. Ticket ${r.ticket_id}, with ${r.department}, due by ${r.due_by}.`; return <div className="tc"><div className="tc-top"><b>Ticket {r.ticket_id}</b><span className="tc-tag">{r.status}</span></div><dl><div><dt>Department</dt><dd>{r.department}</dd></div><div><dt>Due by</dt><dd>{r.due_by}</dd></div><div><dt>Others affected</dt><dd>{r.other_people_affected}</dd></div></dl><div className="tc-acts"><Link className="chip" href="/pulse"><Glyph name="inbox" /> Track it</Link><a className="chip" href={wa(text)} target="_blank" rel="noopener"><Glyph name="send" /> WhatsApp</a><button type="button" className="chip" onClick={() => shareText("Awaaz ticket", text)}><Glyph name="share" /> Share</button></div></div>; }
+  if (name === "book_appointment" && r?.token) return <div className="tc"><div className="tc-top"><b>Visit booked · {r.token}</b><span className="tc-tag">Pilot demo</span></div><dl><div><dt>Office</dt><dd>{r.office}</dd></div><div><dt>Day</dt><dd>{r.day}</dd></div><div><dt>Bring</dt><dd>{(r.bring || []).join(", ") || "Nothing"}</dd></div></dl></div>;
+  return null;
 }
 
 /** Speech to speech with Gemini Live through our bridge, with barge-in. */
@@ -69,7 +91,7 @@ export default function LiveCall({ role, lang = "", hints, ask = "", who, autoSt
       else if (m.type === "confirm") setPending({ id: m.id, name: m.name, args: m.args });
       else if (m.type === "latency") setLat((l) => [...l, m.ms]);
       else if (m.type === "tool" && m.status !== "running") {
-        setLines((l) => [...l, { who: "tool", text: words(m.name), ok: m.status === "done", facts: facts(m.result) }]);
+        setLines((l) => [...l, { who: "tool", text: words(m.name), ok: m.status === "done", facts: facts(m.result), name: m.name, result: m.result }]);
         const r = m.result as { token?: string; office?: string; day?: string; bring?: string[] } | undefined;
         if (m.name === "book_appointment" && r?.token) setLines((l) => [...l, { who: "tool", text: "Add this visit to Google Calendar", href: calendarLink(`Visit: ${r.office}`, `Token ${r.token}. Day asked for: ${r.day}. Bring: ${(r.bring || []).join(", ")}. Pilot demo booking.`) }]);
       }
@@ -125,7 +147,7 @@ export default function LiveCall({ role, lang = "", hints, ask = "", who, autoSt
       </div>
       <div className="lc-side">
       {panel && lines.length === 0 && <div className="lc-empty"><b>{state === "idle" ? `What ${name} can do` : "The conversation appears here"}</b><ul>{CAN.map(([g, a, b]) => <li key={a}><i><Glyph name={g} /></i><span><b>{a}</b><small>{b}</small></span></li>)}</ul><p className="muted small">Speak in English, Hindi, Bengali, Tamil or Marathi, and interrupt whenever you like. Service answers come from a sample pilot corpus.</p></div>}
-      {lines.length > 0 && <div className="transcript">{lines.map((l, i) => l.facts ? <div key={i} className={`toolcard ${l.ok ? "" : "failed"}`}><span className="thead"><Glyph name={l.ok ? "check" : "alert"} />{l.text}<em>{l.ok ? "done" : "did not work"}</em></span>{l.facts.length > 0 && <dl>{l.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}</div> : <p key={i} className={l.who}>{l.href ? <a href={l.href} target="_blank" rel="noopener">{l.text}</a> : l.text}</p>)}<div ref={end} /></div>}
+      {lines.length > 0 && <div className="transcript">{lines.map((l, i) => l.facts ? <div key={i} className={`toolcard ${l.ok ? "" : "failed"}`}><span className="thead"><Glyph name={l.ok ? "check" : "alert"} />{l.text}<em>{l.ok ? "done" : "did not work"}</em></span>{(l.ok && l.name && rich(l.name, l.result)) || (l.facts.length > 0 && <dl>{l.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>)}</div> : <p key={i} className={l.who}>{l.href ? <a href={l.href} target="_blank" rel="noopener">{l.text}</a> : l.text}</p>)}<div ref={end} /></div>}
       {state === "live" && <form className="row" onSubmit={(e) => { e.preventDefault(); say(text); }}><input value={text} onChange={(e) => setText(e.target.value)} placeholder={`Or type to ${name}`} /><button className="btn">Send</button></form>}
       </div>
     </div>
