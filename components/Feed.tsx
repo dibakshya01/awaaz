@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Glyph, { type GlyphName } from "@/components/Glyph";
 import Scene from "@/components/Scene";
-import { ago, playFrom } from "@/lib/client";
+import { ago, hushAudio, playFrom } from "@/lib/client";
 import { STATE_LABEL } from "@/lib/lifecycle";
 import { label } from "@/lib/taxonomy";
 
@@ -22,7 +22,7 @@ export default function Feed({ items, start, onSupport }: { items: any[]; start?
     el.querySelectorAll(".fcard").forEach((c) => io.observe(c));
     return () => io.disconnect();
   }, [items.length]);
-  useEffect(() => { if (jumped.current || !start || !items.length) return; jumped.current = true; box.current?.querySelector(`[data-id="${start}"]`)?.scrollIntoView({ block: "start" }); }, [start, items.length]);
+  useEffect(() => { if (jumped.current || !start || !items.length) return; const hit = items.find((x) => x.id === start); if (!hit) return; jumped.current = true; box.current?.querySelector(`[data-id="${hit.id}"]`)?.scrollIntoView({ block: "start" }); }, [start, items.length]);
   const go = (d: number) => box.current?.querySelectorAll(".fcard")[Math.max(0, Math.min(items.length - 1, at + d))]?.scrollIntoView({ block: "start", behavior: "smooth" });
   const say = (id: string, text: string) => { setNote({ id, text }); setTimeout(() => setNote((n) => (n?.id === id && n.text === text ? null : n)), 2600); };
   const listen = (x: any) => { setSpeaking(x.id); playFrom(`/api/ticket/${x.id}/speech?summary=1`).catch((e) => say(x.id, e.message)).finally(() => setSpeaking("")); };
@@ -31,12 +31,17 @@ export default function Feed({ items, start, onSupport }: { items: any[]; start?
     try { if (navigator.share) return await navigator.share(data); await navigator.clipboard.writeText(`${data.text} ${data.url}`); say(x.id, "Link copied"); }
     catch (e) { if ((e as Error).name !== "AbortError") say(x.id, "Could not share from this browser"); }
   };
+  const [auto, setAuto] = useState(false);
+  const listenRef = useRef(listen); listenRef.current = listen;
+  /** Voice first: with this on, every issue is read aloud as it comes into view. */
+  useEffect(() => { if (!auto || !items[at]) return; hushAudio(); const w = setTimeout(() => listenRef.current(items[at]), 650); return () => clearTimeout(w); }, [auto, at, items]);
   const Act = ({ icon, text, ...p }: { icon: GlyphName; text: string } & React.ButtonHTMLAttributes<HTMLButtonElement>) => <button type="button" className="fact" {...p}><i><Glyph name={icon} /></i><span>{text}</span></button>;
   if (!items.length) return <p className="muted">No open issues here.</p>;
   return (<div className="feedwrap">
     <div className="feed" ref={box} tabIndex={0} aria-label="Issues in this area, one per screen" onKeyDown={(e) => { if (e.key === "ArrowDown" || e.key === "PageDown") { e.preventDefault(); go(1); } if (e.key === "ArrowUp" || e.key === "PageUp") { e.preventDefault(); go(-1); } }}>
       {items.map((x, i) => <article key={x.id} className={`fcard s${x.severity}${x.emergency ? " urgent" : ""}`} data-i={i} data-id={x.id}>
-        <div className="fart"><Scene kind={x.type} />
+        <div className={`fart${x.photoId ? " hasphoto" : ""}`}>{x.photoId ? <img className="fphoto" src={`/api/ticket/${x.photoId}/photo`} alt={`Photo sent with this report: ${label(x.subCategory)} in ${x.ward}`} loading="lazy" /> : <Scene kind={x.type} />}
+          {x.photoId && <span className="fcredit"><Glyph name="camera" />Photo from a reporter</span>}
           <span className="frank">#{i + 1}<small>most pressing</small></span>
           <span className={`state ${x.status}`}>{STATE_LABEL[x.status as keyof typeof STATE_LABEL]}</span>
           {(x.seed || x.synthetic) && <span className="fsample">Sample data</span>}
@@ -59,6 +64,6 @@ export default function Feed({ items, start, onSupport }: { items: any[]; start?
         </div>
       </article>)}
     </div>
-    <div className="fnav"><button type="button" className="chip" aria-label="Previous issue" disabled={at === 0} onClick={() => go(-1)}><Glyph name="up" /></button><span>{at + 1} / {items.length}</span><button type="button" className="chip" aria-label="Next issue" disabled={at >= items.length - 1} onClick={() => go(1)}><Glyph name="down" /></button></div>
+    <div className="fnav"><button type="button" className={`chip fauto${auto ? " on" : ""}`} aria-pressed={auto} onClick={() => { if (auto) hushAudio(); setAuto(!auto); }}><Glyph name="volume" />{auto ? "Reading aloud" : "Read aloud"}</button><button type="button" className="chip" aria-label="Previous issue" disabled={at === 0} onClick={() => go(-1)}><Glyph name="up" /></button><span>{at + 1} / {items.length}</span><button type="button" className="chip" aria-label="Next issue" disabled={at >= items.length - 1} onClick={() => go(1)}><Glyph name="down" /></button></div>
   </div>);
 }

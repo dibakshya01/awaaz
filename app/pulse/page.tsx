@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import AgentCard from "@/components/AgentCard";
 import { Citizen } from "@/components/Avatar";
 import Feed from "@/components/Feed";
@@ -26,13 +26,14 @@ export default function Pulse() {
   const [view, setView] = useState<"list" | "feed">("list"), [issue, setIssue] = useState("");
   useEffect(() => { const q = new URLSearchParams(location.search); if (q.get("view") === "feed") setView("feed"); setIssue(q.get("issue") || ""); }, []);
   const pick = (v: "list" | "feed") => { setView(v); history.replaceState(null, "", v === "feed" ? "/pulse?view=feed" : "/pulse"); };
-  const load = useCallback(() => api<any>(`/api/dashboard/citizen?n=${view === "feed" ? 30 : 10}${ward ? `&ward=${encodeURIComponent(ward)}` : ""}`).then((x) => { setD(x); }).catch((e) => setErr(e.message)), [ward, view]);
+  const turn = useRef(0);
+  const load = useCallback(() => { const mine = ++turn.current; return api<any>(`/api/dashboard/citizen?n=${view === "feed" ? 30 : 10}${view === "feed" && issue ? `&issue=${encodeURIComponent(issue)}` : ""}${ward ? `&ward=${encodeURIComponent(ward)}` : ""}`).then((x) => { if (mine === turn.current) setD(x); }).catch((e) => setErr(e.message)); }, [ward, view, issue]);
   useEffect(() => { load(); const i = setInterval(() => document.visibilityState === "visible" && load(), 8000); return () => clearInterval(i); }, [load]);
   const act = (path: string, body?: object) => { setErr(""); api(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body || {}) }).then(load).catch((e) => setErr(e.message)); };
   return (<div className="narrow">
     <div className="between"><h2>{t("pulse", lang)}</h2><div className="row"><div className="seg" role="group" aria-label="How to look at the issues"><button type="button" aria-pressed={view === "list"} onClick={() => pick("list")}><Glyph name="chart" />Overview</button><button type="button" aria-pressed={view === "feed"} onClick={() => pick("feed")}><Glyph name="reel" />Feed</button></div><select value={ward} onChange={(e) => setWard(e.target.value)}><option value="">All wards</option>{WARDS.map((w) => <option key={w}>{w}</option>)}</select></div></div>
     {err && <p className="err">{err}</p>}
-    {view === "feed" ? (!d ? <p className="muted">Loading…</p> : <Feed items={d.top} start={issue} onSupport={(id) => act(`/api/ticket/${id}/support`)} />) : <>
+    {view === "feed" ? (!d ? <p className="muted">Loading…</p> : <Feed items={d.top} start={d.linked || issue} onSupport={(id) => act(`/api/ticket/${id}/support`)} />) : <>
     <AgentCard who="pulse">Ask what your ward is saying, or tap “Me too” below: every one counts another person and lifts the issue.</AgentCard>
     {!d ? <p className="muted">Loading…</p> : <>
       <div className="stats"><div className="card kpi"><i className="kico"><Glyph name="speech" /></i><b>{d.totals.total}</b><span>voices heard</span></div><div className="card kpi"><i className="kico"><Glyph name="inbox" /></i><b>{d.totals.open}</b><span>open now</span></div><div className="card kpi"><i className="kico"><Glyph name="check" /></i><b>{d.totals.resolved}</b><span>closed</span></div></div>

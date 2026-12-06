@@ -10,6 +10,8 @@ export const config = {
   embedModel: process.env.EMBED_MODEL || "gemini-embedding-001",
   internalSecret: process.env.INTERNAL_SECRET || "",
   mediaBucket: process.env.MEDIA_BUCKET || "",
+  /** Local development only: keep photos in a folder when there is no bucket. Ignored in production. */
+  mediaDir: process.env.NODE_ENV === "production" ? "" : process.env.MEDIA_DIR || "",
   armorTemplate: process.env.MODEL_ARMOR_TEMPLATE || "",
   armorLocation: process.env.MODEL_ARMOR_LOCATION || "asia-south1",
   /** Escape hatch: let reports through unscreened when Model Armor cannot answer. Off by default. */

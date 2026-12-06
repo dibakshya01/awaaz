@@ -730,3 +730,18 @@ span.live.listening::before,span.live.speaking::before,span.live.connecting::bef
   .fbody .stepper{font-size:10px;margin-bottom:0}.fsample{bottom:8px;right:auto;left:14px}
   .heat td span{min-width:34px;padding:7px 0}.flow{padding:16px 12px}.flow li i{width:36px;height:36px}.flow li::before{top:17px}
 }
+
+/* Reporter's own photo on the feed (opt-in), and read-aloud */
+.fart.hasphoto{background:#0b1220}
+.fphoto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;margin:0;border-radius:0}
+.fart.hasphoto::after{height:64px;background:linear-gradient(180deg,transparent,var(--surface))}
+.fcredit{position:absolute;left:14px;bottom:14px;z-index:1;display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:600;color:#fff;background:rgba(10,16,28,.62);backdrop-filter:blur(8px)}
+.fcredit .gl{width:14px;height:14px}
+.fauto{display:inline-flex;align-items:center;gap:6px;margin-right:auto}
+.fauto .gl{width:16px;height:16px}
+.sharepick{display:flex;gap:10px;align-items:flex-start;padding:12px;border-top:1px solid var(--line);cursor:pointer;text-align:left}
+.sharepick input{width:18px;height:18px;margin:2px 0 0;flex:none;accent-color:var(--action)}
+.sharepick span{display:grid;gap:2px}.sharepick b{font-size:14px}.sharepick small{font-size:12.5px;color:var(--muted);line-height:1.4}
+.fnav .chip.fauto{width:auto;height:36px;padding:0 14px;white-space:nowrap}
+.fart.hasphoto .state{background:rgba(255,255,255,.92);color:#1b2540;backdrop-filter:blur(6px)}
+.recbox .btn.stopbtn,.recbox .btn.stopbtn:hover:not(:disabled){background:var(--ink);color:var(--bg);border-color:var(--ink)}

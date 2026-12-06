@@ -22,6 +22,8 @@ export interface IntakeInput {
   geo?: { lat: number; lng: number };
   audio?: { data: Buffer; mime: string };
   image?: { data: Buffer; mime: string };
+  /** The reporter agreed to show the photo on the public feed. */
+  sharePhoto?: boolean;
   channel: Ticket["channel"];
   synthetic?: boolean;
   skipRouting?: boolean;
@@ -92,7 +94,7 @@ export async function intake(input: IntakeInput, emit: (e: IntakeEvent) => void 
     severity: input.severity, modelSeverity: c.modelSeverity, summary, citizenSummary, transcript, language: c.language, sentiment: c.sentiment,
     photoObservation, hazard: c.hazard, status: "New", department: "", routingReason: "", emergency: false, slaHours: 0, slaDueAt: "",
     createdAt: now, updatedAt: now, lifecycle: [{ state: "New", at: now, by: "citizen" }], agentTrace: [], updates: [], supporters: [], collaborators: [],
-    hasPhoto: !!input.image, hasAudio: !!input.audio, media, redactions: red.count, hasContact: !!input.email, seed: false, synthetic: input.synthetic, channel: input.channel,
+    hasPhoto: !!input.image, hasAudio: !!input.audio, media, publicPhoto: !!(input.sharePhoto && media.image && c.photoMatchesReport === "yes"), redactions: red.count, hasContact: !!input.email, seed: false, synthetic: input.synthetic, channel: input.channel,
   };
   const batch = db().batch();
   batch.set(db().collection("grievances").doc(grievanceId), {

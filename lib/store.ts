@@ -95,6 +95,10 @@ export async function takeDailySlot(budget: Budget = "report", reviewer = false)
 }
 
 export async function putMedia(path: string, data: Buffer, mime: string): Promise<string | undefined> {
+  if (!config.mediaBucket && config.mediaDir) {
+    try { const { mkdir, writeFile } = await import("node:fs/promises"), { dirname, join } = await import("node:path"); const f = join(config.mediaDir, path); await mkdir(dirname(f), { recursive: true }); await writeFile(f, data); return path; }
+    catch (e) { console.error("media_write_failed", (e as Error).message); return undefined; }
+  }
   if (!config.mediaBucket) return undefined;
   try {
     await storage().bucket(config.mediaBucket).file(path).save(data, { contentType: mime, resumable: false });
@@ -102,6 +106,11 @@ export async function putMedia(path: string, data: Buffer, mime: string): Promis
   } catch (e) { console.error("media_write_failed", (e as Error).message); return undefined; }
 }
 export async function getMedia(path: string): Promise<{ data: Buffer; mime: string }> {
+  if (!config.mediaBucket && config.mediaDir) {
+    if (!/^[\w-]+\/[\w-]+\.\w+$/.test(path)) throw new HttpError(400, "Bad media path");
+    const { readFile } = await import("node:fs/promises"), { join } = await import("node:path");
+    return { data: await readFile(join(config.mediaDir, path)), mime: ({ jpeg: "image/jpeg", jpg: "image/jpeg", png: "image/png", webp: "image/webp", wav: "audio/wav" } as Record<string, string>)[path.split(".").pop()!] || "application/octet-stream" };
+  }
   const file = storage().bucket(config.mediaBucket).file(path);
   const [[data], [meta]] = await Promise.all([file.download(), file.getMetadata()]);
   return { data, mime: meta.contentType || "application/octet-stream" };

@@ -25,7 +25,7 @@ export async function POST(req: Request) {
     const input = {
       citizenHash: me, severity: Number(form.get("severity")), ward: field(form, "ward", 40), languageHint: field(form, "language", 4),
       note: field(form, "note"), email: email || undefined, geo: lat && lng ? { lat, lng } : undefined,
-      audio: await file(form, "audio", "audio"), image: await file(form, "image", "image"), channel: "web_voice" as const, reviewer: !!config.judgePass && hasPass(req),
+      audio: await file(form, "audio", "audio"), image: await file(form, "image", "image"), sharePhoto: form.get("sharePhoto") === "yes", channel: "web_voice" as const, reviewer: !!config.judgePass && hasPass(req),
     };
     if ((input.ward && !WARDS.includes(input.ward)) || !(input.severity >= 1 && input.severity <= 5)) throw new HttpError(400, input.severity >= 1 && input.severity <= 5 ? "Choose a ward" : "Severity must be 1 to 5");
     rateLimit(req, "grievance-day", 60, 86_400_000);

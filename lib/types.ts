@@ -62,6 +62,8 @@ export interface Ticket {
   hasPhoto: boolean;
   hasAudio: boolean;
   media: { audio?: string; image?: string; after?: string };
+  /** The reporter ticked "show my photo on the public feed" and the model agreed the photo shows the issue. */
+  publicPhoto?: boolean;
   verification?: Verification;
   redactions: number;
   hasContact: boolean;

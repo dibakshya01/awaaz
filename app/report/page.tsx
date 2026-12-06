@@ -27,7 +27,7 @@ const SAMPLES = [
 const LANG_NAME: Record<string, string> = { en: "English", hi: "Hindi", bn: "Bengali", ta: "Tamil", mr: "Marathi" };
 export default function Report() {
   const { lang } = useLang();
-  const [audio, setAudio] = useState<Blob | null>(null), [photo, setPhoto] = useState<Blob | null>(null), [preview, setPreview] = useState(""), [fromVideo, setFromVideo] = useState(false);
+  const [audio, setAudio] = useState<Blob | null>(null), [photo, setPhoto] = useState<Blob | null>(null), [preview, setPreview] = useState(""), [fromVideo, setFromVideo] = useState(false), [sharePhoto, setSharePhoto] = useState(false);
   const [emailsYou, setEmailsYou] = useState(false), [voice, setVoice] = useState(true);
   useEffect(() => { fetch("/api/auth").then((r) => r.json()).then((a) => setEmailsYou(!!a.emailsYou)).catch(() => {}); setVoice(localStorage.getItem("awaaz_voice") !== "off"); }, []);
   const [severity, setSeverity] = useState(3), [ward, setWard] = useState(""), [email, setEmail] = useState(""), [note, setNote] = useState("");
@@ -49,7 +49,7 @@ export default function Report() {
     try {
       const f = new FormData();
       if (audio) f.set("audio", audio, "voice.wav");
-      if (photo) f.set("image", photo, "photo.jpg");
+      if (photo) { f.set("image", photo, "photo.jpg"); if (sharePhoto) f.set("sharePhoto", "yes"); }
       Object.entries({ severity: String(severity), ward: override.ward ?? ward, email, note, language: lang }).forEach(([k, v]) => f.set(k, v));
       if (geo) { f.set("lat", String(geo.lat)); f.set("lng", String(geo.lng)); }
       const res = await fetch("/api/grievance", { method: "POST", body: f, headers: { "x-citizen-id": citizenId() } });
@@ -139,7 +139,8 @@ export default function Report() {
       <label className="field">{t("note", lang)}<textarea rows={2} maxLength={600} value={note} placeholder="Waterlogging, pothole, broken light, garbage…" onChange={(e) => { fresh(); setNote(e.target.value); }} /></label>
       <div className="field photo"><span>{t("photo", lang)} / video</span>
         {[[photoInput, "image/*,video/*", undefined, t("photo", lang)], [camInput, "image/*", "environment", "Take a photo with the camera"], [vidInput, "video/*", "environment", "Record a video with the camera"]].map(([ref, accept, capture, name]) => <input key={name as string} ref={ref as React.RefObject<HTMLInputElement>} className="sr-file" type="file" accept={accept as string} capture={capture as "environment" | undefined} aria-label={name as string} tabIndex={-1} onChange={(e) => { const f = e.target.files?.[0]; if (f) addMedia(f); e.target.value = ""; }} />)}
-        {preview ? <figure className="shot"><img src={preview} alt="The picture that will be sent with your report" /><figcaption><span className="urgentpill ok"><Glyph name="check" />{fromVideo ? "One frame from your video" : "Photo ready"}</span><button type="button" className="chip" onClick={() => { fresh(); setPhoto(null); setPreview(""); }}>Remove</button></figcaption></figure>
+        {preview ? <figure className="shot"><img src={preview} alt="The picture that will be sent with your report" /><figcaption><span className="urgentpill ok"><Glyph name="check" />{fromVideo ? "One frame from your video" : "Photo ready"}</span><button type="button" className="chip" onClick={() => { fresh(); setPhoto(null); setPreview(""); setSharePhoto(false); }}>Remove</button></figcaption>
+          <label className="sharepick"><input type="checkbox" checked={sharePhoto} onChange={(e) => setSharePhoto(e.target.checked)} /><span><b>Show this photo on the ward feed</b><small>Off: only the department sees it. On: neighbours see it with the issue, so check no face or number plate is in it.</small></span></label></figure>
           : <><div className="mediatray"><button type="button" onClick={() => camInput.current?.click()}><i><Glyph name="camera" /></i><b>Take a photo</b><small>Opens the camera</small></button><button type="button" onClick={() => vidInput.current?.click()}><i><Glyph name="video" /></i><b>Record a video</b><small>We keep one clear frame</small></button><button type="button" onClick={() => photoInput.current?.click()}><i><Glyph name="image" /></i><b>From gallery</b><small>Photo or video</small></button></div>
             <button type="button" className="chip" onClick={samplePhoto}>Use a sample pothole photo (synthetic)</button></>}
       </div>
