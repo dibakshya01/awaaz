@@ -29,12 +29,12 @@ export default function Home() {
     {reviewer && <div className="card reviewer" role="status"><i aria-hidden="true"><Glyph name="check" /></i><p><b>Reviewer access is on</b><span>Both sides are open to you. Pick one to start.</span></p><div><Link className="btn primary" href="/citizen">Resident side</Link><Link className="btn" href="/login?as=officer">Control Room</Link></div></div>}
     <section className="hero2">
       <div className="hero-copy">
+        <Lockup />
         <p className="eyebrow">Voice-first grievance resolution for cities and the people in them</p>
         <h1>{t("heroTitle", lang)}</h1>
         <p className="lede">{t("heroSub", lang)}</p>
         <div className="row"><Link className="btn primary lg pulsebtn" href="/citizen"><MicIcon />{t("report", lang)}, no login</Link><Link className="btn lg" href="/login">Log in</Link></div>
-        <ul className="caps"><li><Glyph name="speech" />English, हिन्दी, বাংলা, தமிழ், मराठी</li><li><Glyph name="spark" />Understood and routed in one pass</li><li><Glyph name="shield" />Closure checked against a photo</li></ul>
-        <Lockup />
+        <ul className="hfeat"><li><i><Glyph name="speech" /></i><p><b>Five languages</b><span>English, हिन्दी, বাংলা, தமிழ், मराठी</span></p></li><li><i><Glyph name="spark" /></i><p><b>One pass</b><span>Understood and routed together</span></p></li><li><i><Glyph name="shield" /></i><p><b>Proof of closure</b><span>Checked against a photo</span></p></li></ul>
       </div>
       <VoiceConsole />
       <ScrollCue />

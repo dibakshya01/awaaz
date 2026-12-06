@@ -27,23 +27,27 @@ export function Spark({ className = "" }: { className?: string }) {
 
 export default function Logo({ size = 32, live }: { size?: number; live?: boolean }) {
   const id = useId();
-  return (<svg className={`amark${live ? " live" : ""}`} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+  return (<svg className={`amark${live ? " live" : ""}`} width={size} height={size * 1.0625} viewBox="0 0 64 68" aria-hidden="true">
     <defs>
       <linearGradient id={`${id}t`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffffff" /><stop offset=".55" stopColor="#eef0fb" /><stop offset="1" stopColor="#d6dcfa" /></linearGradient>
       <radialGradient id={`${id}h`} cx=".28" cy=".2" r=".6"><stop offset="0" stopColor="#fff" stopOpacity=".95" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></radialGradient>
-      <linearGradient id={`${id}s`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".38" /><stop offset=".5" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity=".12" /></linearGradient>
+      <linearGradient id={`${id}s`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".5" /><stop offset=".45" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity=".2" /></linearGradient>
+      <linearGradient id={`${id}e`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#b9c3f2" /><stop offset="1" stopColor="#8794dd" /></linearGradient>
+      <linearGradient id={`${id}k`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" /><stop offset="1" stopColor="#aab5ee" /></linearGradient>
       <clipPath id={`${id}b`}>{BARS.map((h, i) => <rect key={i} className="ab" x={9.6 + i * 6.8} y={32 - h / 2} width="4" height={h} rx="2" />)}</clipPath>
     </defs>
-    <rect x="1.500" y="1.500" width="61" height="61" rx="17" fill={`url(#${id}t)`} stroke="#c3ccf3" />
+    <rect x="1.500" y="5.500" width="61" height="61" rx="17" fill={`url(#${id}e)`} />
+    <rect x="1.500" y="1.500" width="61" height="61" rx="17" fill={`url(#${id}t)`} stroke={`url(#${id}k)`} strokeWidth="1.2" />
     <rect x="1.500" y="1.500" width="61" height="61" rx="17" fill={`url(#${id}h)`} />
+    <g transform="translate(1 2.2)" clipPath={`url(#${id}b)`}><rect x="6" y="9" width="52" height="46" fill="#1b2a8a" opacity=".3" /></g>
     <g clipPath={`url(#${id}b)`}><Field id={id} box={[6, 9, 52, 46]} /><rect x="6" y="9" width="52" height="46" fill={`url(#${id}s)`} /></g>
   </svg>);
 }
 
 /** Name, mark and the model behind it, as one piece. */
-export function Lockup({ size = 60 }: { size?: number }) {
+export function Lockup({ size = 92 }: { size?: number }) {
   return (<div className="lockup">
     <Logo size={size} live />
-    <div><b>Awaaz</b><span><Spark />Powered by <strong>Google Gemini</strong></span></div>
+    <div><b>Awaaz</b><span className="pgem"><Spark /><span>Powered by <b>Google Gemini</b></span></span></div>
   </div>);
 }

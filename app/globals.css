@@ -1150,3 +1150,17 @@ footer nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;margi
 .fbrand{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 10px}.fbrand>b{font-size:16px;letter-spacing:-.02em;color:var(--ink);margin-right:4px}footer .fbrand .pgem{margin:0}
 .authmark{display:flex;justify-content:center;margin-bottom:10px}.authmark .amark{animation:mfloat 5s ease-in-out infinite}
 .vs-state .gspark{margin-right:1px}
+
+/* Landing hero: brand first, then promise, action, three facts. */
+.lockup{gap:20px;margin:0 0 30px;padding:0;border:0;background:none;box-shadow:none}
+.lockup .amark{animation:mtilt 6s ease-in-out infinite;filter:drop-shadow(0 3px 2px rgba(20,30,90,.22)) drop-shadow(0 18px 22px rgba(43,123,255,.34))}
+@keyframes mtilt{0%,100%{transform:perspective(520px) rotateX(10deg) rotateY(-14deg)}50%{transform:perspective(520px) rotateX(4deg) rotateY(-4deg) translateY(-5px)}}
+.lockup>div{gap:8px;align-items:flex-start}.lockup>div>b{font-size:clamp(34px,3.4vw,46px);font-weight:800;letter-spacing:-.04em;line-height:1}
+.hero-copy .eyebrow{display:inline-block;padding:5px 12px;border-radius:999px;background:var(--action-soft);font-size:13px;font-weight:600;margin-bottom:16px}
+.hero-copy .row{margin-top:26px}
+.hfeat{list-style:none;padding:0;margin:30px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:640px}
+.hfeat li{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow);text-align:left}
+.hfeat i{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--action-soft);color:var(--action)}.hfeat i .gl{width:18px;height:18px}
+.hfeat p{margin:0;display:flex;flex-direction:column;gap:2px}.hfeat b{font-size:14.5px;color:var(--ink)}.hfeat span{font-size:12.5px;line-height:1.4;color:var(--muted)}
+@media(max-width:1000px){.lockup{justify-content:center}.hfeat{margin-inline:auto}}
+@media(max-width:560px){.hfeat{grid-template-columns:1fr;gap:8px}.hfeat li{flex-direction:row;align-items:center;padding:10px 12px}.lockup{gap:14px}.lockup .amark{width:72px;height:auto}}
