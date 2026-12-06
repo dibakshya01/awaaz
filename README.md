@@ -24,7 +24,7 @@ A software-as-a-service front door for municipal bodies, free for citizens, that
 | ![Four resident choices](docs/resident-tiles.jpg) | ![Control Room queue](docs/city-queue-neel.jpg) |
 | ![The report screen asks for a missing ward](docs/asha-asks-ward.jpg) | ![Knowledge base](docs/knowledge-base-ila.jpg) |
 
-**Residents** (`/citizen`) get four large choices that become tabs: report, talk, ward pulse and the city's questions. **The city** (`/control`) gets its own tabs: queue, knowledge base, voice campaigns, voice command and metrics. Residents never see the city's navigation; an officer can switch to the resident view and back.
+**Residents** (`/citizen`) get four large choices that become tabs: report, talk, ward pulse and the city's questions. **The city** (`/control`) gets its own tabs: queue, knowledge base, voice campaigns, voice command and metrics. Residents never see the city's navigation; an officer can switch to the resident view and back. Two tiles in the sticky header, **Awaaz Citizens** and **Awaaz City**, switch sides on every screen, with the current one highlighted. The landing page peeks downward once to show there is more.
 
 **Reporting that talks back.** The microphone opens a listening sheet that stops when you pause, and Send sits beside it. If the ward is missing, the problem is unclear or it is really a question, the app says so aloud (prepared clips in `public/prompts`) and asks for what it needs; nothing is filed and the open allowance is not spent. Add a photo, or a short video from which one frame is sent. Use your location (or a photo's GPS) to suggest the ward and see it on Google Maps; add the deadline to Google Calendar; share on WhatsApp.
 
