@@ -1,11 +1,12 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { ago, api } from "@/lib/client";
+import Glyph, { type GlyphName } from "@/components/Glyph";
 import { DEPARTMENTS } from "@/lib/taxonomy";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const KINDS = ["Policy", "Process", "Circular", "FAQ"];
-const GLYPH: Record<string, string> = { Policy: "⚖️", Process: "🔁", Circular: "📣", FAQ: "❓" };
+const GLYPH: Record<string, GlyphName> = { Policy: "shield", Process: "route", Circular: "megaphone", FAQ: "speech" };
 
 export default function Knowledge() {
   const [docs, setDocs] = useState<any[] | null>(null), [sel, setSel] = useState(""), [mode, setMode] = useState<"read" | "new">("read");
@@ -27,7 +28,7 @@ export default function Knowledge() {
     <div>
       <div className="row"><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search policies and processes" aria-label="Search knowledge base" /><button type="button" className="btn primary" onClick={() => setMode("new")}>+ Add</button></div>
       <p className="muted small">Starting documents are invented samples for the demo, not official policy.</p>
-      <div className="doctiles">{!docs ? <p className="muted">Loading…</p> : shown.map((x) => <button key={x.id} className={`card doctile ${d?.id === x.id && mode === "read" ? "sel" : ""}`} onClick={() => { setSel(x.id); setMode("read"); setMsg(""); setChange(""); }}><span aria-hidden="true">{GLYPH[x.kind] || "📄"}</span><b>{x.title}</b><small>{x.kind} · {x.department}</small><small>{x.sample && !x.amendments.length ? "sample" : `changed ${ago(x.updatedAt)}`}</small></button>)}</div>
+      <div className="doctiles">{!docs ? <p className="muted">Loading…</p> : shown.map((x) => <button key={x.id} className={`card doctile ${d?.id === x.id && mode === "read" ? "sel" : ""}`} onClick={() => { setSel(x.id); setMode("read"); setMsg(""); setChange(""); }}><span className="dtop"><i className={`dico k-${x.kind}`}><Glyph name={GLYPH[x.kind] || "speech"} /></i><em>{x.kind}</em></span><b>{x.title}</b><small>{x.department}</small><small className={x.sample && !x.amendments.length ? "" : "changed"}>{x.sample && !x.amendments.length ? "Sample document" : `Changed ${ago(x.updatedAt)}`}</small></button>)}</div>
     </div>
     <aside className="card detail">
       {mode === "new" ? <form onSubmit={(e) => { e.preventDefault(); run("POST", f); }}>
@@ -38,9 +39,9 @@ export default function Knowledge() {
         <label className="field">Or load a text file<input type="file" accept=".txt,.md,text/plain" onChange={(e) => { fromFile(e.target.files?.[0]); e.target.value = ""; }} /></label>
         <button className="btn primary wide" disabled={busy}>{busy ? "Checking and saving…" : "Add to knowledge base"}</button>
       </form> : d ? <>
-        <div className="between"><h3>{d.title}</h3><span className="state">{d.kind}</span></div>
+        <div className="between"><h3 className="dhead"><i className={`dico k-${d.kind}`}><Glyph name={GLYPH[d.kind] || "speech"} /></i>{d.title}</h3><span className="state">{d.kind}</span></div>
         <p className="muted small">{d.department} · {d.id}{d.sample ? " · invented sample" : ` · added by ${d.by}`}</p>
-        <p>{d.body}</p>
+        <p className="dbody">{d.body}</p>
         {d.amendments.map((a: any, i: number) => <div key={i} className="update"><b>Amendment {i + 1}</b><p>{a.text}</p><span className="muted small">{a.by} · {ago(a.at)}</span></div>)}
         <form className="form" onSubmit={(e) => { e.preventDefault(); run("PATCH", { id: d.id, change }); }}><label className="field">Add a change<textarea required rows={2} maxLength={600} value={change} onChange={(e) => setChange(e.target.value)} placeholder="From 1 June, repair within 36 hours." /></label>
           <div className="row"><button className="btn primary" disabled={busy}>{busy ? "…" : "Save change"}</button>{(!d.sample || d.amendments.length > 0) && <button type="button" className="btn" disabled={busy} onClick={() => run("DELETE", undefined, `?id=${d.id}`)}>{d.sample ? "Undo all changes" : "Remove document"}</button>}</div></form>
