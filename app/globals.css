@@ -1130,3 +1130,23 @@ footer nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;margi
 .tc-rows li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}.tc-rows li:last-child{border:0;padding-bottom:0}
 .tc-rows span{display:flex;flex-direction:column;min-width:0;line-height:1.35}.tc-rows small{color:var(--muted)}
 .tc-rows em{flex:none;font-style:normal;font-size:11px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--well);color:var(--ink)}
+
+/* Brand mark: voice bars in the outline of a spark, on a soft raised tile. */
+.amark{flex:none;display:block;filter:drop-shadow(0 1px 1px rgba(20,30,90,.18)) drop-shadow(0 4px 8px rgba(43,123,255,.18))}
+.amark .ab{transform-box:fill-box;transform-origin:center}
+.amark.live .ab,a:hover>.wave .amark .ab,.sidebrand.on .amark .ab{animation:abar 1.8s ease-in-out infinite}
+.amark .ab:nth-child(2),.amark .ab:nth-child(6){animation-delay:.18s}.amark .ab:nth-child(3),.amark .ab:nth-child(5){animation-delay:.36s}.amark .ab:nth-child(4){animation-delay:.54s}
+@keyframes abar{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.55)}}
+.wave.mk{height:auto;gap:0}
+.gspark{width:18px;height:18px;flex:none;animation:twinkle 4.2s ease-in-out infinite}
+.gspark.spin{width:15px;height:15px;animation:gspin 1.3s cubic-bezier(.6,.1,.3,.9) infinite}
+@keyframes twinkle{0%,78%,100%{transform:scale(1) rotate(0)}86%{transform:scale(1.22) rotate(45deg)}94%{transform:scale(.94) rotate(90deg)}}
+@keyframes gspin{to{transform:rotate(180deg)}}
+.lockup{display:inline-flex;align-items:center;gap:14px;margin:20px 0 0;padding:10px 20px 10px 10px;border-radius:22px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow)}
+.lockup .amark{animation:mfloat 5s ease-in-out infinite;filter:drop-shadow(0 2px 2px rgba(20,30,90,.2)) drop-shadow(0 10px 16px rgba(43,123,255,.3))}
+@keyframes mfloat{50%{transform:translateY(-3px) rotate(-1.5deg)}}
+.lockup>div{display:flex;flex-direction:column;gap:3px;line-height:1.15}.lockup>div>b{font-size:22px;font-weight:800;letter-spacing:-.03em;color:var(--ink)}
+.lockup>div>span{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);white-space:nowrap}.lockup strong{color:var(--ink);font-weight:700}
+.fbrand{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 10px}.fbrand>b{font-size:16px;letter-spacing:-.02em;color:var(--ink);margin-right:4px}footer .fbrand .pgem{margin:0}
+.authmark{display:flex;justify-content:center;margin-bottom:10px}.authmark .amark{animation:mfloat 5s ease-in-out infinite}
+.vs-state .gspark{margin-right:1px}

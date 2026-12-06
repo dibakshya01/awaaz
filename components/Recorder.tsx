@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { hushAudio, openMic, unlockAudio, wavBlob } from "@/lib/client";
 import { t } from "@/lib/i18n";
+import { Spark } from "./Logo";
 import { useLang } from "./Shell";
 import VoiceWave, { type WaveTone } from "./VoiceWave";
 
@@ -59,7 +60,7 @@ export default function Recorder({ onAudio, onStart, onQuiet, side, max = 45, st
     <div className={`rec vstage ${on ? "listening" : tone === "think" ? "thinking" : url ? "heard" : "idle"}`}>
       <VoiceWave tone={tone} level={() => Math.min(1, lv.current * 9)} />
       <div className="vs-top">
-        <span className="vs-state" role="status"><i />{on ? `${COPY[lang][0]} · ${clock}` : stage === 1 ? "Understanding" : stage === 2 ? "Routing" : stage >= 4 ? "Sent" : reply ? "Asha is waiting for your answer" : url ? "Recorded" : "Ready"}</span>
+        <span className="vs-state" role="status">{stage === 1 || stage === 2 ? <Spark className="spin" /> : <i />}{on ? `${COPY[lang][0]} · ${clock}` : stage === 1 ? "Understanding" : stage === 2 ? "Routing" : stage >= 4 ? "Sent" : reply ? "Asha is waiting for your answer" : url ? "Recorded" : "Ready"}</span>
         <span className="vs-note">{on ? COPY[lang][1] : `Up to ${max} seconds · 5 languages`}</span>
       </div>
       <div className="recrow">

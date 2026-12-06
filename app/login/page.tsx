@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import Logo from "@/components/Logo";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/Shell";
@@ -44,7 +45,7 @@ function Login() {
   const input = (k: keyof typeof f, label: string, extra: React.InputHTMLAttributes<HTMLInputElement>) => <label className="field">{label}<input required value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} {...extra} /></label>;
 
   if (!role) return (<div className="auth">
-    <h1 className="auth-title">Welcome to Awaaz</h1><p className="muted center-text">Who is signing in?</p>
+    <div className="authmark"><Logo size={68} live /></div><h1 className="auth-title">Welcome to Awaaz</h1><p className="muted center-text">Who is signing in?</p>
     <div className="chooser">
       <button className="whocard big" onClick={() => setRole("citizen")}><CitizenIcon /><b>I’m a citizen</b><small>Report, follow your tickets, support neighbours</small></button>
       <button className="whocard big" onClick={() => setRole("officer")}><CityIcon /><b>I’m a municipal organisation</b><small>Control Room, campaigns, voice command</small></button>

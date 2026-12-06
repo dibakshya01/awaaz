@@ -1,4 +1,5 @@
 "use client";
+import Logo from "@/components/Logo";
 import PoweredBy from "@/components/PoweredBy";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -55,7 +56,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       <header className={`top ${marketing ? "mk" : city ? "city" : "res"} ${scrolled ? "scrolled" : ""}`}>
         <div className={`sides ${side || "none"}`} role="group" aria-label="Choose a side">
           {([["citizens", "/citizen", "Citizens"], ["city", "/control", "City"]] as const).map(([key, href, name]) => <Link key={key} href={href} className={`sidebrand ${side === key ? "on" : ""}`} aria-current={side === key ? "true" : undefined}>
-            <span className="wave"><i /><i /><i /><i /><i /></span><span className="bname">Awaaz<small>{name}</small></span></Link>)}
+            <span className="wave mk"><Logo size={30} /></span><span className="bname">Awaaz<small>{name}</small></span></Link>)}
         </div>
         <nav>{marketing ? <><Link href="/">Home</Link><a href="/#coverage">Coverage</a><a href="/#pricing">Plans</a><Link href="/brochure">Brochure</Link></>
           : null}</nav>
@@ -70,7 +71,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       {!marketing && !city && path !== "/citizen" && <CitizenTabs lang={lang} />}
       {city && officer && <nav className="ctabs cityt" aria-label="City sections">{CITY.map((c) => <button key={c.tab} data-tab={c.name} className={tab === c.tab ? "on" : ""} aria-current={tab === c.tab ? "page" : undefined} onClick={() => setTab(c.tab)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={c.icon} /></svg><span>{c.name}</span></button>)}</nav>}
       <main id="main" className={marketing ? "mk" : ""}><Tab.Provider value={{ tab, setTab }}>{children}</Tab.Provider></main>
-      <footer><nav aria-label="About"><Link href="/">About Awaaz</Link><Link href="/#how">How it works</Link><Link href="/#coverage">Coverage</Link><Link href="/#pricing">Plans</Link><Link href="/brochure">Brochure</Link></nav><p><PoweredBy /></p><p>Team Zero Trust on the rocks · Pilot prototype with sample wards · Built on Google Cloud</p></footer>
+      <footer><nav aria-label="About"><Link href="/">About Awaaz</Link><Link href="/#how">How it works</Link><Link href="/#coverage">Coverage</Link><Link href="/#pricing">Plans</Link><Link href="/brochure">Brochure</Link></nav><p className="fbrand"><Logo size={26} /><b>Awaaz</b><PoweredBy /></p><p>Team Zero Trust on the rocks · Pilot prototype with sample wards · Built on Google Cloud</p></footer>
       {!marketing && !city && <nav className="tabbar" aria-label="Resident sections">{[{ href: "/citizen", short: "Home", icon: HOME_ICON }, ...CITIZEN].map((c) => <Link key={c.href} href={c.href} className={path === c.href ? "on" : ""}><svg viewBox="0 0 24 24"><path d={c.icon} /></svg><span>{c.short}</span></Link>)}</nav>}
       {city && officer && <nav className="tabbar" aria-label="City sections">{CITY.map((c) => <button key={c.tab} data-tab={c.name} className={tab === c.tab ? "on" : ""} onClick={() => setTab(c.tab)}><svg viewBox="0 0 24 24"><path d={c.icon} /></svg><span>{c.short}</span></button>)}</nav>}
     </Auth.Provider></Ctx.Provider>
