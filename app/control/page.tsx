@@ -1,4 +1,5 @@
 "use client";
+import PoweredBy from "@/components/PoweredBy";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import AgentCard from "@/components/AgentCard";
@@ -32,7 +33,7 @@ export default function Control() {
 
   const u = d?.metrics.steps.find((s: any) => s.step === "understand"), live = d?.metrics.steps.find((s: any) => s.step === "live_turn");
   return (<div className="wide-page">
-    <div className="between"><h2>Control Room</h2><span className="muted small">{user.org}</span></div>
+    <div className="between"><h2 className="hgem">Control Room<PoweredBy small /></h2><span className="muted small">{user.org}</span></div>
     {err && <p className="err">{err}</p>}
     {!d ? <p className="muted">Loading…</p> : <>
       {(tab === "queue" || tab === "metrics") && <><div className="stats six">

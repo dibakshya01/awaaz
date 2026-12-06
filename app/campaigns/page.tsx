@@ -1,4 +1,5 @@
 "use client";
+import PoweredBy from "@/components/PoweredBy";
 import Glyph, { type GlyphName } from "@/components/Glyph";
 import { useEffect, useState } from "react";
 import AgentCard from "@/components/AgentCard";
@@ -23,7 +24,7 @@ export default function Campaigns() {
     setBusy(false);
   };
   return (<div className="narrow">
-    <h2>{t("campaigns", lang)}</h2>
+    <h2 className="hgem">{t("campaigns", lang)}<PoweredBy small /></h2>
     <AgentCard who="asks">Pick a question below and answer in your own words, or let me read them to you. The city sees themes, not your name.</AgentCard>
     {err && <p className="err">{err}</p>}
     {!list ? <p className="muted">Loading…</p> : !list.length && <p className="muted">No questions right now.</p>}

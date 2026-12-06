@@ -54,6 +54,8 @@ const MOTIF: Record<string, React.ReactNode> = {
     <ellipse className="af" cx="160" cy="170" rx="24" ry="4" />
   </>,
 };
+/** The picture behind a report with no shared photo: an AI-generated illustration of that kind of issue, never presented as the real place. */
 export default function Scene({ kind }: { kind: string }) {
-  return <svg className="scene" viewBox="0 0 320 180" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path className="city" d={CITY} /><path className="l ground" d="M0 122h320" />{MOTIF[kind] ?? MOTIF.other}</svg>;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img className="sceneimg" src={`/scenes/${kind in MOTIF ? kind : "other"}.jpg`} alt="" loading="lazy" />;
 }

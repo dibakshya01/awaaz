@@ -14,7 +14,21 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 /** Call inside a tap so later, unprompted lines are allowed to play (iPhone). */
 export function unlockAudio() { const a = (player ??= new Audio()); a.src = SILENCE; a.play().catch(() => {}); }
-export function playClip(url: string) { const a = (player ??= new Audio()); a.onended = null; a.src = url; a.play().catch(() => {}); }
+export function playClip(url: string, after?: () => void) { const a = (player ??= new Audio()); a.onended = after ?? null; a.src = url; a.play().catch(() => after?.()); }
+/** The spoken part of a recording: the quiet before and after is cut, because a long silence makes the model stop listening before the next turn. */
+function voiced(pcm: Int16Array, rate: number): Int16Array {
+  const loud = 500, pad = Math.round(rate * 0.2);
+  let a = 0, z = pcm.length - 1;
+  while (a < z && Math.abs(pcm[a]) < loud) a++;
+  while (z > a && Math.abs(pcm[z]) < loud) z--;
+  return z - a < rate * 0.2 ? pcm : pcm.subarray(Math.max(0, a - pad), Math.min(pcm.length, z + pad));
+}
+/** Several recordings from this app (16 kHz mono WAV) as one, with a short pause between, so a follow-up answer is heard together with what was said before. */
+export async function joinWav(parts: Blob[], rate = 16000): Promise<Blob> {
+  const gap = new Int16Array(rate * 0.4), chunks: Int16Array[] = [];
+  for (const p of parts) { const b = await p.arrayBuffer(); if (chunks.length) chunks.push(gap); chunks.push(voiced(new Int16Array(b.slice(44, 44 + Math.floor((b.byteLength - 44) / 2) * 2)), rate)); }
+  return wavBlob(chunks, rate);
+}
 export const hushAudio = () => player?.pause();
 
 /** Fetch server-generated speech and play it. */

@@ -1,4 +1,5 @@
 "use client";
+import PoweredBy from "@/components/PoweredBy";
 import { useEffect, useState } from "react";
 import LiveCall from "@/components/LiveCall";
 import { useLang } from "@/components/Shell";
@@ -14,7 +15,7 @@ export default function Talk() {
   const [ask, setAsk] = useState("");
   useEffect(() => { const q = sessionStorage.getItem("awaaz_ask"); if (q) { setAsk(q.slice(0, 200)); setTimeout(() => sessionStorage.removeItem("awaaz_ask"), 500); } }, []);
   return (<div className="narrow talk2">
-    <h2>{t("talk", lang)}</h2>
+    <h2 className="hgem">{t("talk", lang)}<PoweredBy small /></h2>
     <p className="lede2">A live conversation, both ways. Ask, check, support or report, just by speaking.</p>
     <LiveCall panel role="citizen" lang={lang} who="talk" hints={hints[lang]} ask={ask} />
   </div>);

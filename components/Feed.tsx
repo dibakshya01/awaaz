@@ -106,7 +106,7 @@ export default function Feed({ items, start, onSupport }: { items: any[]; start?
             <span className={`rchip st ${x.status}`}>{STATE_LABEL[x.status as keyof typeof STATE_LABEL]}</span>
           </header>
           <div className="rtext">
-            {x.photoId && <span className="rcredit"><Glyph name="camera" />Photo from a reporter</span>}
+            <span className="rcredit"><Glyph name={x.photoId ? "camera" : "spark"} />{x.photoId ? "Photo from a reporter" : "Illustration, not this place"}</span>
             <span className="rwhere"><Glyph name="pin" />{x.ward} · {ago(x.createdAt)}</span>
             <h3 id={`rt-${x.id}`}>{label(x.subCategory)}</h3>
             <p className="rsum" id={`rs-${x.id}`}>{x.summary}</p>

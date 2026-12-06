@@ -1087,3 +1087,32 @@ footer nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;margi
 .live-call.panel .lc-empty{margin-top:0}.live-call.panel .transcript{max-height:460px}}
 .live-call .stage.vstage{padding-top:26px;padding-bottom:28px}
 @media(max-width:760px){.vstage{padding:12px 10px 12px}.vsteps{font-size:10.5px;gap:2px;padding:3px}.vsteps li{padding:6px 2px}}
+
+/* Persona portraits (AI-generated) and scene pictures. */
+.avatar.photo{background:color-mix(in srgb,var(--pa,var(--action)) 14%,var(--surface));box-shadow:0 0 0 2px var(--surface),0 0 0 4px color-mix(in srgb,var(--pa,var(--action)) 45%,transparent)}
+.avatar.photo img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.rec .avatar.photo{box-shadow:0 0 0 3px var(--surface),0 0 0 6px color-mix(in srgb,var(--pa,var(--action)) 45%,transparent)}
+.avatar.photo.talking{box-shadow:0 0 0 3px var(--surface),0 0 0 8px color-mix(in srgb,var(--pa,var(--action)) 60%,transparent)}
+.rmedia .sceneimg{filter:saturate(.92)}
+@media(max-width:760px){.vstage .mic.live{box-shadow:0 0 0 calc(6px + var(--lv,0)*10px) var(--crit-soft)}}
+.rmedia .sceneimg{height:66%;object-position:50% 88%;-webkit-mask-image:linear-gradient(#000 72%,transparent);mask-image:linear-gradient(#000 72%,transparent)}
+
+/* Sample reports as small picture cards. */
+.samples>div{gap:10px}
+.scard{flex:1 0 118px;min-width:118px;max-width:190px;padding:0;border:1px solid var(--line);border-radius:18px;background:var(--surface);overflow:hidden;cursor:pointer;text-align:left;font:inherit;color:var(--ink);box-shadow:var(--glass-hi,none);transition:transform .15s var(--ease),border-color .2s,box-shadow .2s}
+.scard img{display:block;width:100%;height:74px;object-fit:cover;object-position:50% 80%;margin:0;border-radius:0}
+.scard span{display:flex;align-items:center;gap:6px;padding:8px 10px;font-size:13px;font-weight:600;white-space:nowrap}.scard .gl{width:15px;height:15px;color:var(--action);flex:none}
+.scard:hover{transform:translateY(-2px);border-color:var(--action)}.scard.on{border-color:var(--action);box-shadow:0 0 0 3px var(--action-soft)}
+.scard:focus-visible{outline:2px solid var(--action);outline-offset:3px}
+@media(max-width:760px){.scard{flex:none;width:124px}}
+
+/* My reports: add a photo or the exact place later. */
+.addrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 4px}
+.okline{margin:0 0 12px;padding:10px 14px;border-radius:14px;background:var(--ok-soft);color:var(--ink);font-size:14px}
+
+/* Powered by Google Gemini. */
+.pgem{display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 9px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap;line-height:1.2}
+.pgem svg{width:18px;height:18px;flex:none}.pgem b{color:var(--ink);font-weight:700}
+.pgem.sm{font-size:11.5px;padding:3px 10px 3px 7px;gap:5px}.pgem.sm svg{width:14px;height:14px}
+.hgem{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}.hgem .pgem{font-family:var(--font-body,inherit);letter-spacing:0}
+.pgem-row{margin:16px 0 0}footer .pgem{margin-bottom:6px}

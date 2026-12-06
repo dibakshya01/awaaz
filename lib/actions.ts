@@ -61,6 +61,23 @@ export async function citizenObject(id: string, citizenHash: string, reason = ""
   });
 }
 
+/** The reporter adds a photo or the exact place after sending. The photo stays with the department; it is never put on the public feed from here. */
+export async function citizenAttach(id: string, citizenHash: string, add: { image?: { data: Buffer; mime: string }; geo?: { lat: number; lng: number } }) {
+  const before = await getTicket(id);
+  if (!before) throw new HttpError(404, "Ticket not found");
+  if (before.citizenHash !== citizenHash) throw new HttpError(403, "Only the person who reported this can add to it");
+  if (before.status === "Closed") throw new HttpError(409, "This ticket is closed. Please file a new report.");
+  if (add.image && before.media.image) throw new HttpError(409, "This report already has a photo");
+  const path = add.image ? await putMedia(`${id}/before.${add.image.mime === "image/png" ? "png" : add.image.mime === "image/webp" ? "webp" : "jpeg"}`, add.image.data, add.image.mime) : undefined;
+  if (add.image && !path) throw new HttpError(503, "The photo could not be stored. Try again.");
+  return mutateTicket(id, (t) => {
+    if (t.citizenHash !== citizenHash) throw new HttpError(403, "Only the person who reported this can add to it");
+    const what = [path && "a photo", add.geo && "the exact location"].filter(Boolean).join(" and ");
+    return { ...t, ...(add.geo ? { geo: add.geo } : {}), ...(path ? { hasPhoto: true, media: { ...t.media, image: path } } : {}),
+      lifecycle: [...t.lifecycle, { state: t.status, at: new Date().toISOString(), by: "citizen", note: `Reporter added ${what}` }] };
+  });
+}
+
 /** Citizen-to-citizen corroboration: "me too" raises the frequency signal. */
 export async function support(id: string, citizenHash: string): Promise<Ticket> {
   return mutateTicket(id, (t) => {

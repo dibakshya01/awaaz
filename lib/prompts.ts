@@ -4,6 +4,9 @@ export const PROMPTS = {
   ward: ["I need one more thing. Which ward is this? Tap it below, or say it again with the ward name.", "बस एक बात और। यह कौन सा वार्ड है? नीचे चुनिए, या वार्ड का नाम लेकर फिर बोलिए।", "আর একটা তথ্য দরকার। এটা কোন ওয়ার্ড? নিচে বেছে নিন, অথবা ওয়ার্ডের নাম বলে আবার বলুন।"],
   details: ["I could not make out a problem yet. Tell me what is wrong and where. For example, water is logged near the bus stop.", "मुझे अभी समस्या समझ नहीं आई। क्या गड़बड़ है और कहाँ, यह बताइए। जैसे, बस स्टॉप के पास पानी भरा है।", "আমি এখনও সমস্যাটা বুঝতে পারিনি। কী সমস্যা আর কোথায়, বলুন। যেমন, বাস স্টপের কাছে জল জমেছে।"],
   question: ["That sounds like a question. Tap Ask, and I will answer you live.", "यह एक सवाल लगता है। पूछें दबाइए, मैं तुरंत जवाब दूँगा।", "এটা একটা প্রশ্ন মনে হচ্ছে। জিজ্ঞাসা চাপুন, আমি সরাসরি উত্তর দেব।"],
+  where: ["Now, where exactly is it? Share your location so the team can find the spot, or pick your ward.", "अब बताइए, यह ठीक कहाँ है? अपनी लोकेशन साझा कीजिए ताकि टीम जगह ढूँढ सके, या अपना वार्ड चुनिए।", "এবার বলুন, ঠিক কোথায়? আপনার লোকেশন শেয়ার করুন যাতে দল জায়গাটা খুঁজে পায়, অথবা ওয়ার্ড বেছে নিন।"],
+  located: ["I have recorded your location. I am creating your report and sending it now.", "मैंने आपकी लोकेशन दर्ज कर ली है। अब आपकी रिपोर्ट बनाकर भेज रही हूँ।", "আপনার লোকেশন রেকর্ড করেছি। এখন আপনার রিপোর্ট তৈরি করে পাঠাচ্ছি।"],
+  sending: ["All right. I am creating your report and sending it now.", "ठीक है। अब आपकी रिपोर्ट बनाकर भेज रही हूँ।", "ঠিক আছে। এখন আপনার রিপোর্ট তৈরি করে পাঠাচ্ছি।"],
   quiet: ["I did not hear anything. Tap the microphone and speak a little closer.", "मुझे कुछ सुनाई नहीं दिया। माइक दबाइए और थोड़ा पास से बोलिए।", "আমি কিছু শুনতে পাইনি। মাইক চেপে একটু কাছে থেকে বলুন।"],
 } satisfies Record<string, [string, string, string]>;
 export type PromptKey = keyof typeof PROMPTS;

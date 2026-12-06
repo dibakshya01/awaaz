@@ -1,4 +1,5 @@
 "use client";
+import PoweredBy from "@/components/PoweredBy";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import Coverage from "@/components/marketing/Coverage";
@@ -33,6 +34,7 @@ export default function Home() {
         <p className="lede">{t("heroSub", lang)}</p>
         <div className="row"><Link className="btn primary lg pulsebtn" href="/citizen"><MicIcon />{t("report", lang)}, no login</Link><Link className="btn lg" href="/login">Log in</Link></div>
         <ul className="caps"><li><Glyph name="speech" />English, हिन्दी, বাংলা, தமிழ், मराठी</li><li><Glyph name="spark" />Understood and routed in one pass</li><li><Glyph name="shield" />Closure checked against a photo</li></ul>
+        <p className="pgem-row"><PoweredBy /></p>
       </div>
       <VoiceConsole />
       <ScrollCue />

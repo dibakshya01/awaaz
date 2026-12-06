@@ -1,4 +1,5 @@
 "use client";
+import PoweredBy from "@/components/PoweredBy";
 import Glyph, { type GlyphName } from "@/components/Glyph";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -7,7 +8,7 @@ import { Persona } from "@/components/Avatar";
 import Guide from "@/components/Guide";
 import Recorder from "@/components/Recorder";
 import { useLang } from "@/components/Shell";
-import { citizenId, ms, playClip, playFrom, shrinkImage, unlockAudio } from "@/lib/client";
+import { citizenId, joinWav, ms, playClip, playFrom, shrinkImage, unlockAudio } from "@/lib/client";
 import { calendarLink, mapEmbed, mapLink, mapQuery, nearestWard } from "@/lib/geo";
 import { t } from "@/lib/i18n";
 import { photoGps, videoFrame } from "@/lib/media";
@@ -16,18 +17,19 @@ import { label, WARDS } from "@/lib/taxonomy";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const SAMPLES = [
-  ["drop", "Waterlogging", "Rain water has been logged in front of the market for two days and people cannot cross.", "Behala"],
-  ["pothole", "Pothole", "There is a deep pothole right outside the bus stop and two bikes skidded today.", "Gariahat"],
-  ["bulb", "Streetlight", "The streetlight near the park gate has been off for three nights and it is very dark.", "Park Street"],
-  ["trash", "Garbage", "Garbage has not been collected at the corner of our lane for four days and it smells.", "Tollygunge"],
-  ["alert", "Open manhole", "A manhole is open next to the school gate and children walk past it.", "Salt Lake"],
-  ["tap", "No water", "There has been no water supply in our building since yesterday morning.", "Dum Dum"],
+  ["drop", "Waterlogging", "Rain water has been logged in front of the market for two days and people cannot cross.", "Behala", "drainage"],
+  ["pothole", "Pothole", "There is a deep pothole right outside the bus stop and two bikes skidded today.", "Gariahat", "road"],
+  ["bulb", "Streetlight", "The streetlight near the park gate has been off for three nights and it is very dark.", "Park Street", "streetlight"],
+  ["trash", "Garbage", "Garbage has not been collected at the corner of our lane for four days and it smells.", "Tollygunge", "garbage"],
+  ["alert", "Open manhole", "A manhole is open next to the school gate and children walk past it.", "Salt Lake", "manhole"],
+  ["tap", "No water", "There has been no water supply in our building since yesterday morning.", "Dum Dum", "tap"],
 ];
 
+const NEW_CLIPS = ["where", "located", "sending"];
 const LANG_NAME: Record<string, string> = { en: "English", hi: "Hindi", bn: "Bengali", ta: "Tamil", mr: "Marathi" };
 export default function Report() {
   const { lang } = useLang();
-  const [audio, setAudio] = useState<Blob | null>(null), [photo, setPhoto] = useState<Blob | null>(null), [preview, setPreview] = useState(""), [fromVideo, setFromVideo] = useState(false), [sharePhoto, setSharePhoto] = useState(false);
+  const [heldAudio, setAudio] = useState<Blob | null>(null), [photo, setPhoto] = useState<Blob | null>(null), [preview, setPreview] = useState(""), [fromVideo, setFromVideo] = useState(false), [sharePhoto, setSharePhoto] = useState(false);
   const [emailsYou, setEmailsYou] = useState(false), [voice, setVoice] = useState(true);
   useEffect(() => { fetch("/api/auth").then((r) => r.json()).then((a) => setEmailsYou(!!a.emailsYou)).catch(() => {}); setVoice(localStorage.getItem("awaaz_voice") !== "off"); }, []);
   const [severity, setSeverity] = useState(3), [ward, setWard] = useState(""), [email, setEmail] = useState(""), [note, setNote] = useState("");
@@ -38,11 +40,24 @@ export default function Report() {
   const out = useRef<HTMLDivElement>(null), photoInput = useRef<HTMLInputElement>(null), camInput = useRef<HTMLInputElement>(null), vidInput = useRef<HTMLInputElement>(null), top = useRef<HTMLDivElement>(null);
   useEffect(() => { if (u) out.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [u]);
 
-  const say = (k: PromptKey) => { setHint(k); if (voice) playClip(`/prompts/${k}-${lang}.mp3`); };
+  /** What has been said so far in this report. A follow-up answer is sent together with it, so Asha keeps the thread. */
+  const turns = useRef<Blob[]>([]), asking = useRef(0), [replying, setReplying] = useState(false), [listen, setListen] = useState(0);
+  const say = (k: PromptKey, after?: () => void) => { setHint(k); if (voice) playClip(`/prompts/${k}-${lang}.${NEW_CLIPS.includes(k) ? "wav" : "mp3"}`, after); else after?.(); };
+  /** The guided run after a spoken report: Asha asks for a photo, then the place, then sends it herself. */
+  const [flow, setFlow] = useState<"" | "photo" | "where" | "sending">(""), [sendLine, setSendLine] = useState<PromptKey>("sending");
+  const latest = useRef<any>({});
+  const finish = (k: "located" | "sending", o: { ward?: string; geo?: { lat: number; lng: number } } = {}) => {
+    setFlow("sending"); setSendLine(k);
+    let once = false; const go = () => { if (once) return; once = true; send(o); };
+    say(k, go); setTimeout(go, 8000);
+  };
+  const goWhere = () => { const v = latest.current; if (v.geo || v.ward) finish(v.geo ? "located" : "sending"); else { setFlow("where"); say("where"); } };
   /** Anything the person changes makes the last complaint about it stale. */
   const fresh = () => { setErr(""); setNeed(null); setHint(null); };
 
-  const send = async (override: { ward?: string } = {}) => {
+  const send = async (override: { ward?: string; audio?: Blob; geo?: { lat: number; lng: number } } = {}) => {
+    const { photo, sharePhoto, severity, email, note } = latest.current, ward = override.ward ?? latest.current.ward, geo = override.geo ?? latest.current.geo;
+    const audio = override.audio ?? latest.current.audio;
     if (busy || (!audio && !note.trim())) return;
     unlockAudio();
     fresh(); setU(null); setTk(null); setSteps([]); setDone(null); setBusy(true);
@@ -50,7 +65,7 @@ export default function Report() {
       const f = new FormData();
       if (audio) f.set("audio", audio, "voice.wav");
       if (photo) { f.set("image", photo, "photo.jpg"); if (sharePhoto) f.set("sharePhoto", "yes"); }
-      Object.entries({ severity: String(severity), ward: override.ward ?? ward, email, note, language: lang }).forEach(([k, v]) => f.set(k, v));
+      Object.entries({ severity: String(severity), ward, email, note, language: lang }).forEach(([k, v]) => f.set(k, v));
       if (geo) { f.set("lat", String(geo.lat)); f.set("lng", String(geo.lng)); }
       const res = await fetch("/api/grievance", { method: "POST", body: f, headers: { "x-citizen-id": citizenId() } });
       if (!res.ok || !res.body) throw new Error((await res.json().catch(() => ({}))).error || "Could not send");
@@ -65,35 +80,43 @@ export default function Report() {
           if (e.event === "understood") setU(e);
           if (e.event === "ticket") setTk(e);
           if (e.event === "agent") setSteps((s) => [...s, e.step]);
-          if (e.event === "needs") { finished = true; setNeed(e); say(e.need); top.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }
-          if (e.event === "done") { setDone(e); finished = true; setNote(""); setAudio(null); setPhoto(null); setPreview(""); setSample(""); setRound((n) => n + 1);
+          if (e.event === "needs") { finished = true; setNeed(e);
+            // Asha asks, then listens: the answer is recorded straight away and joined to what was already said.
+            const ask = e.need !== "question" && turns.current.length < 3;
+            if (ask) { turns.current = audio ? [audio] : []; setReplying(true); }
+            const id = ++asking.current; const open = () => { if (!ask || asking.current !== id) return; asking.current++; setListen((n) => n + 1); };
+            say(e.need, open); if (ask) setTimeout(open, 9000);
+            top.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }
+          if (e.event === "done") { setDone(e); finished = true; setNote(""); setAudio(null); setPhoto(null); setPreview(""); setSample(""); setRound((n) => n + 1); turns.current = []; setReplying(false); setFlow("");
             if (voice) playFrom(`/api/ticket/${e.ticket.id}/speech?i=${e.ticket.updates.length - 1}`).catch(() => {}); }
           if (e.event === "error") throw new Error(e.message);
         }
         if (end) break;
       }
       if (!finished) throw new Error("The connection dropped. Check Ward Pulse before sending again.");
-    } catch (e) { setErr((e as Error).message); top.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    } catch (e) { setFlow(""); setErr((e as Error).message); top.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }
     setBusy(false);
   };
 
-  const pickWard = (w: string) => { setWard(w); send({ ward: w }); };
-  const useSample = (s: string[]) => { fresh(); setAudio(null); setRound((n) => n + 1); setNote(s[2]); setWard(s[3]); setSample(s[1]); };
+  const pickWard = (w: string) => { setWard(w); if (flow === "where") finish("sending", { ward: w }); else send({ ward: w }); };
+  const useSample = (s: string[]) => { fresh(); setFlow(""); turns.current = []; setReplying(false); setAudio(null); setRound((n) => n + 1); setNote(s[2]); setWard(s[3]); setSample(s[1]); };
   const addMedia = async (file: File) => {
     fresh();
     try {
       const video = file.type.startsWith("video/");
       const where = video ? null : await photoGps(file);
       const b = await shrinkImage(video ? new File([await videoFrame(file)], "frame.jpg", { type: "image/jpeg" }) : file);
-      setPhoto(b); setPreview(URL.createObjectURL(b)); setFromVideo(video);
-      if (where) place(where, "from the photo");
+      setPhoto(b); setPreview(URL.createObjectURL(b)); setFromVideo(video); latest.current.photo = b;
+      if (where) place(where, "from the photo", true);
+      if (flow === "photo") goWhere();
     } catch (x) { setErr((x as Error).message); }
   };
   const samplePhoto = async () => addMedia(new File([await (await fetch("/samples/pothole-before.jpg")).blob()], "sample.jpg", { type: "image/jpeg" }));
-  function place(at: { lat: number; lng: number }, how: string) {
-    setGeo(at);
+  function place(at: { lat: number; lng: number }, how: string, quiet = false) {
+    setGeo(at); latest.current.geo = at;
     const near = nearestWard(at.lat, at.lng);
-    if (near) setWard(near);
+    if (near) { setWard(near); latest.current.ward = near; }
+    if (!quiet && flow === "where" && near) finish("located", { geo: at, ward: near });
     setGeoNote(near ? `Location ${how}. Nearest sample ward: ${near}.` : `Location ${how}. It is outside the pilot's sample wards, so please pick one.`);
   }
   const locate = () => {
@@ -101,29 +124,39 @@ export default function Report() {
     if (!navigator.geolocation) { setLocating(false); return setGeoNote("This browser cannot share a location. Pick the ward instead."); }
     navigator.geolocation.getCurrentPosition((p) => { setLocating(false); place({ lat: p.coords.latitude, lng: p.coords.longitude }, "added"); }, () => { setLocating(false); setGeoNote("Location was not shared. Picking the ward is enough."); }, { enableHighAccuracy: true, timeout: 10_000 });
   };
-  const ready = !!audio || !!note.trim();
+  const audio = heldAudio, ready = !!audio || !!note.trim();
+  latest.current = { ...latest.current, audio, photo, sharePhoto, severity, email, note, ward, geo };
+  /** A spoken answer to Asha: join it to the earlier turns and send at once, with no extra tap. */
+  const heard = async (b: Blob | null) => {
+    if (b && replying) { const all = turns.current.length ? await joinWav([...turns.current, b]) : b; setAudio(all); send({ audio: all }); return; }
+    setAudio(b); if (!b) return;
+    latest.current.audio = b;
+    if (photo) goWhere(); else { setFlow("photo"); say("photo"); }
+  };
   const c = u?.classification;
   const line = (k: PromptKey) => PROMPTS[k][LANG_INDEX[lang]];
 
   return (<div className="narrow" ref={top}>
-    <div className="between"><h2>{t("report", lang)}</h2>
+    <div className="between"><h2 className="hgem">{t("report", lang)}<PoweredBy small /></h2>
       <button type="button" className="chip" aria-pressed={voice} onClick={() => { const v = !voice; setVoice(v); localStorage.setItem("awaaz_voice", v ? "on" : "off"); }}><Glyph name={voice ? "volume" : "mute"} /> Voice guide</button></div>
 
-    <div className="samples"><span className="muted small">Or try a sample:</span>
-      <div>{SAMPLES.map((s) => <button type="button" key={s[1]} className={`chip ${sample === s[1] ? "on" : ""}`} onClick={() => useSample(s)}><Glyph name={s[0] as GlyphName} /> {s[1]}</button>)}</div></div>
+    <div className="samples"><span className="muted small">Or try a sample (pictures are AI illustrations):</span>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <div>{SAMPLES.map((s) => <button type="button" key={s[1]} className={`scard ${sample === s[1] ? "on" : ""}`} aria-pressed={sample === s[1]} onClick={() => useSample(s)}><img src={`/scenes/${s[4]}.jpg`} alt="" loading="lazy" /><span><Glyph name={s[0] as GlyphName} />{s[1]}</span></button>)}</div></div>
 
     <details className="talkit"><summary>Rather have a conversation? Talk it through with Asha</summary><AgentCard who="report">I will ask what, where and how serious, read it back, and file it.</AgentCard></details>
 
     <div className="card form rp2">
       <div className="rpcol">
-      <Recorder key={round} stage={done ? 4 : busy ? (u ? 2 : 1) : -1} onStart={() => { fresh(); if (sample) { setNote(""); setWard(""); setSample(""); } }} onAudio={(b) => { setAudio(b); if (b && !photo) say("photo"); }} onQuiet={() => say("quiet")}
+      <Recorder key={round} stage={done ? 4 : busy ? (u ? 2 : 1) : -1} onStart={() => { asking.current++; setFlow(""); fresh(); if (sample) { setNote(""); setWard(""); setSample(""); } }} onAudio={heard} listen={listen} reply={replying && !busy} onQuiet={() => say("quiet")}
         side={<div className="reccol"><button type="button" className={`plane ${ready ? "ready" : ""}`} disabled={busy || !ready} onClick={() => send()} aria-label={t("send", lang)}>
           {busy ? <span className="spin" /> : <svg viewBox="0 0 24 24"><path d="M3.4 20.6 21.6 12 3.4 3.4 3 10l11 2-11 2Z" /></svg>}</button><span className="reclabel">{busy ? "Working…" : t("send", lang)}</span></div>} />
 
       <div className="assistant" role="status" aria-live="polite">
         <Persona who="report" size={52} />
         <div><b>Asha</b>
-          {need ? <>
+          {done && !audio && !note.trim() && !flow ? <p>Sent. Your ticket is {done.ticket.id}. You can add a photo or the exact location later under My reports.</p>
+          : replying && !need && !busy && !err ? <p>Go on, I am listening. I remember what you said before.</p> : need ? <>
             <p>{line(need.need)}</p>
             {need.heard && <p className="muted small">I heard: “{need.heard.slice(0, 160)}”</p>}
             {need.need === "ward" && <div className="gchips">{WARDS.map((w) => <button type="button" key={w} className="chip" onClick={() => pickWard(w)}>{w}</button>)}<button type="button" className="chip" onClick={locate}><Glyph name="pin" /> Use my location</button></div>}
@@ -131,7 +164,9 @@ export default function Report() {
             {need.need === "details" && <div className="gchips">{SAMPLES.slice(0, 4).map((s) => <button type="button" key={s[1]} className="chip" onClick={() => useSample(s)}><Glyph name={s[0] as GlyphName} /> {s[1]}</button>)}</div>}
           </> : err ? <><p className="err">{err}</p><p className="muted small">Change anything, or record again, and this clears.</p></>
             : hint === "quiet" ? <p>{line("quiet")}</p>
-            : audio && !photo ? <><p>{line("photo")}</p><div className="gchips"><button type="button" className="chip" onClick={() => photoInput.current?.click()}><Glyph name="camera" /> Add photo or video</button><button type="button" className="chip" onClick={samplePhoto}>Use a sample photo</button></div></>
+            : flow === "sending" ? <p>{line(sendLine)}</p>
+            : flow === "where" ? <><p>{line("where")}</p>{geoNote && <p className="muted small">{geoNote}</p>}<div className="gchips"><button type="button" className="chip on" disabled={locating} onClick={locate}><Glyph name="pin" /> {locating ? "Finding you…" : "Use my location"}</button>{WARDS.map((w) => <button type="button" key={w} className="chip" onClick={() => pickWard(w)}>{w}</button>)}<button type="button" className="chip" onClick={() => finish("sending")}>Skip</button></div></>
+            : audio && !photo ? <><p>{line("photo")}</p><div className="gchips"><button type="button" className="chip" onClick={() => photoInput.current?.click()}><Glyph name="camera" /> Add photo or video</button><button type="button" className="chip" onClick={samplePhoto}>Use a sample photo</button>{flow === "photo" && <button type="button" className="chip" onClick={goWhere}>Skip, no photo</button>}</div></>
             : ready ? <p>{sample ? `Sample “${sample}” filled in. Edit it if you like, then tap ${t("send", lang)}.` : `Ready. Tap ${t("send", lang)}.`}</p>
             : <><p>Tap the microphone and say what is wrong and where. For example:</p><p className="muted small">“Water is logged in front of Behala market.” · “The streetlight on Park Street has been off for three nights.”</p></>}
         </div>

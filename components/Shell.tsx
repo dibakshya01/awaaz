@@ -1,4 +1,5 @@
 "use client";
+import PoweredBy from "@/components/PoweredBy";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
@@ -69,7 +70,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       {!marketing && !city && path !== "/citizen" && <CitizenTabs lang={lang} />}
       {city && officer && <nav className="ctabs cityt" aria-label="City sections">{CITY.map((c) => <button key={c.tab} data-tab={c.name} className={tab === c.tab ? "on" : ""} aria-current={tab === c.tab ? "page" : undefined} onClick={() => setTab(c.tab)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={c.icon} /></svg><span>{c.name}</span></button>)}</nav>}
       <main id="main" className={marketing ? "mk" : ""}><Tab.Provider value={{ tab, setTab }}>{children}</Tab.Provider></main>
-      <footer><nav aria-label="About"><Link href="/">About Awaaz</Link><Link href="/#how">How it works</Link><Link href="/#coverage">Coverage</Link><Link href="/#pricing">Plans</Link><Link href="/brochure">Brochure</Link></nav><p>Team Zero Trust on the rocks · Pilot prototype with sample wards · Built on Google Gemini and Google Cloud</p></footer>
+      <footer><nav aria-label="About"><Link href="/">About Awaaz</Link><Link href="/#how">How it works</Link><Link href="/#coverage">Coverage</Link><Link href="/#pricing">Plans</Link><Link href="/brochure">Brochure</Link></nav><p><PoweredBy /></p><p>Team Zero Trust on the rocks · Pilot prototype with sample wards · Built on Google Cloud</p></footer>
       {!marketing && !city && <nav className="tabbar" aria-label="Resident sections">{[{ href: "/citizen", short: "Home", icon: HOME_ICON }, ...CITIZEN].map((c) => <Link key={c.href} href={c.href} className={path === c.href ? "on" : ""}><svg viewBox="0 0 24 24"><path d={c.icon} /></svg><span>{c.short}</span></Link>)}</nav>}
       {city && officer && <nav className="tabbar" aria-label="City sections">{CITY.map((c) => <button key={c.tab} data-tab={c.name} className={tab === c.tab ? "on" : ""} onClick={() => setTab(c.tab)}><svg viewBox="0 0 24 24"><path d={c.icon} /></svg><span>{c.short}</span></button>)}</nav>}
     </Auth.Provider></Ctx.Provider>
