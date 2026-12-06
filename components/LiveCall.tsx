@@ -4,7 +4,10 @@ import { citizenId, ms, openMic } from "@/lib/client";
 import { calendarLink } from "@/lib/geo";
 import { PERSONAS, type PersonaKey } from "@/lib/personas";
 import { Persona } from "./Avatar";
-import Glyph from "./Glyph";
+import Glyph, { type GlyphName } from "./Glyph";
+import VoiceWave from "./VoiceWave";
+
+const CAN: [GlyphName, string, string][] = [["building", "Answers service questions", "Certificates, documents, office visits"], ["inbox", "Checks your reports", "Status, department and deadline"], ["users", "Adds your voice", "Supports an issue a neighbour raised"], ["mic", "Files a new report", "Asks what, where and how serious"]];
 
 type Line = { who: "you" | "agent" | "tool"; text: string; href?: string; ok?: boolean; facts?: [string, string][] };
 const words = (s: string) => s.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
@@ -16,7 +19,7 @@ function facts(r: unknown): [string, string][] {
 }
 
 /** Speech to speech with Gemini Live through our bridge, with barge-in. */
-export default function LiveCall({ role, lang = "", hints, ask = "", who, autoStart }: { role: "citizen" | "officer"; lang?: string; hints: string[]; ask?: string; who?: PersonaKey; autoStart?: boolean }) {
+export default function LiveCall({ role, lang = "", hints, ask = "", who, autoStart, panel }: { panel?: boolean; role: "citizen" | "officer"; lang?: string; hints: string[]; ask?: string; who?: PersonaKey; autoStart?: boolean }) {
   const [speaking, setSpeaking] = useState(false);
   const me = who ?? (role === "officer" ? "voice" : "talk"), name = PERSONAS[me].name;
   const asked = useRef(false), [queued, setQueued] = useState("");
@@ -26,20 +29,20 @@ export default function LiveCall({ role, lang = "", hints, ask = "", who, autoSt
   const answer = (ok: boolean) => { if (pending) ws.current?.send(JSON.stringify({ type: "confirm", id: pending.id, ok })); setPending(null); };
   const [level, setLevel] = useState(0), [err, setErr] = useState(""), [text, setText] = useState(""), [where, setWhere] = useState("");
   const ws = useRef<WebSocket | null>(null), mic = useRef<(() => void) | null>(null), out = useRef<AudioContext | null>(null);
-  const playing = useRef<AudioBufferSourceNode[]>([]), at = useRef(0), end = useRef<HTMLDivElement>(null);
+  const playing = useRef<AudioBufferSourceNode[]>([]), at = useRef(0), micLv = useRef(0), an = useRef<AnalyserNode | null>(null), talking = useRef(false), end = useRef<HTMLDivElement>(null);
 
   const add = (who: Line["who"], t: string) => setLines((l) => {
     const last = l.at(-1);
     return last && last.who === who && who !== "tool" ? [...l.slice(0, -1), { who, text: last.text + t }] : [...l, { who, text: t }];
   });
   const hush = () => { playing.current.forEach((s) => { try { s.stop(); } catch {} }); playing.current = []; at.current = 0; setSpeaking(false); };
-  const hangUp = () => { mic.current?.(); mic.current = null; ws.current?.close(); ws.current = null; setPending(null); hush(); out.current?.close().catch(() => {}); out.current = null; setState("idle"); setLevel(0); };
+  const hangUp = () => { mic.current?.(); mic.current = null; ws.current?.close(); ws.current = null; setPending(null); hush(); out.current?.close().catch(() => {}); out.current = null; an.current = null; micLv.current = 0; setState("idle"); setLevel(0); };
 
   const play = (buf: ArrayBuffer) => {
     const ctx = out.current; if (!ctx) return;
     const pcm = new Int16Array(buf), ab = ctx.createBuffer(1, pcm.length, 24000), ch = ab.getChannelData(0);
     for (let i = 0; i < pcm.length; i++) ch[i] = pcm[i] / 0x8000;
-    const src = ctx.createBufferSource(); src.buffer = ab; src.connect(ctx.destination);
+    const src = ctx.createBufferSource(); src.buffer = ab; src.connect(an.current ?? ctx.destination);
     at.current = Math.max(at.current, ctx.currentTime + 0.04); src.start(at.current); at.current += ab.duration;
     playing.current.push(src); setSpeaking(true); src.onended = () => { playing.current = playing.current.filter((s) => s !== src); if (!playing.current.length) setSpeaking(false); };
   };
@@ -47,10 +50,11 @@ export default function LiveCall({ role, lang = "", hints, ask = "", who, autoSt
   const call = async () => {
     setErr(""); setLines([]); setLat([]); setState("connecting");
     out.current = new AudioContext(); const resumed = out.current.resume();
+    an.current = out.current.createAnalyser(); an.current.fftSize = 256; an.current.connect(out.current.destination);
     // The microphone is opened inside the tap (iPhone requires it), before anything is awaited.
     const frames: ArrayBuffer[] = [];
     let target: WebSocket | null = null;
-    const opening = openMic((pcm, l) => { setLevel(l); if (target?.readyState === 1) target.send(pcm.buffer as ArrayBuffer); else if (frames.length < 40) frames.push(pcm.buffer as ArrayBuffer); });
+    const opening = openMic((pcm, l) => { setLevel(l); micLv.current = l; if (target?.readyState === 1) target.send(pcm.buffer as ArrayBuffer); else if (frames.length < 40) frames.push(pcm.buffer as ArrayBuffer); });
     opening.catch(() => {});
     await resumed.catch(() => {});
     const sock = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/live?role=${role}&lang=${lang}&agent=${me}`);
@@ -91,13 +95,21 @@ export default function LiveCall({ role, lang = "", hints, ask = "", who, autoSt
   const [secs, setSecs] = useState(0);
   useEffect(() => { if (state !== "live") return; setSecs(0); const i = setInterval(() => setSecs((s) => s + 1), 1000); return () => clearInterval(i); }, [state]);
   const phase = state === "idle" ? "idle" : state === "connecting" ? "connecting" : speaking ? "speaking" : "listening";
+  useEffect(() => { talking.current = speaking; }, [speaking]);
+  /** The level the wave follows: the agent's own audio while it speaks, the microphone otherwise. */
+  const heard = () => {
+    const a = an.current; if (!talking.current || !a) return Math.min(1, micLv.current * 8);
+    const d = new Uint8Array(a.fftSize); a.getByteTimeDomainData(d); let sum = 0; for (const v of d) sum += ((v - 128) / 128) ** 2;
+    return Math.min(1, Math.sqrt(sum / d.length) * 5);
+  };
   const sorted = [...lat].sort((a, b) => a - b), p50 = sorted.length ? sorted[Math.ceil(sorted.length / 2) - 1] : null;
 
   return (
-    <div className="card live-call">
-      <div className={`rec stage ${phase}`} style={{ ["--lv" as string]: Math.min(1, level * 8) }}>
+    <div className={`card live-call${panel ? " panel" : ""}`}>
+      <div className="lc-main">
+      <div className={`rec stage vstage ${phase}`} style={{ ["--lv" as string]: Math.min(1, level * 8) }}>
         {state !== "idle" && <div className="callbar"><span className={`live ${phase}`}>{phase === "connecting" ? "Connecting" : phase === "speaking" ? "Speaking" : "Listening"}</span>{state === "live" && <span className="ctime">{String(Math.floor(secs / 60)).padStart(2, "0")}:{String(secs % 60).padStart(2, "0")}</span>}{p50 !== null && <span className="clat" title="Median time to the first reply audio, including end-of-speech detection"><Glyph name="timer" />{ms(p50)} reply</span>}</div>}
-        <div className="eq" aria-hidden="true">{[0, 1, 2, 3, 4, 5, 6, 7, 8].map((n) => <i key={n} style={{ ["--n" as string]: n }} />)}</div>
+        <VoiceWave tone={phase === "idle" ? "idle" : phase === "connecting" ? "think" : phase === "speaking" ? "speak" : "listen"} level={heard} />
         <Persona who={me} size={72} talking={speaking} />
         <button type="button" aria-label={state === "idle" ? "Start the call" : "End the call"} className={`mic ${state === "live" ? "live" : ""}`} onClick={state === "idle" ? call : hangUp} style={{ ["--lv" as string]: Math.min(1, level * 8) }}>
           {state === "idle" ? <svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11 11 0 0 0 3.6.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11 11 0 0 0 .6 3.6 1 1 0 0 1-.25 1Z" /></svg> : <svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" /></svg>}
@@ -110,8 +122,12 @@ export default function LiveCall({ role, lang = "", hints, ask = "", who, autoSt
       {state === "idle" && ask && <p className="assistant solo"><span className="gdot" aria-hidden="true"><i /><i /><i /></span><span>Tap the phone and I will answer: “{ask}”</span></p>}
       <p className="muted small center-text">{state === "idle" ? "Or tap a question and I will start the call with it" : "Tap a question, or just speak"}</p>
       <div className="hints">{hints.map((h) => <button key={h} className="chip" disabled={state === "connecting"} onClick={() => { if (state === "live") say(h); else { asked.current = true; setQueued(h); call(); } }}>{h}</button>)}</div>
+      </div>
+      <div className="lc-side">
+      {panel && lines.length === 0 && <div className="lc-empty"><b>{state === "idle" ? `What ${name} can do` : "The conversation appears here"}</b><ul>{CAN.map(([g, a, b]) => <li key={a}><i><Glyph name={g} /></i><span><b>{a}</b><small>{b}</small></span></li>)}</ul><p className="muted small">Speak in English, Hindi, Bengali, Tamil or Marathi, and interrupt whenever you like. Service answers come from a sample pilot corpus.</p></div>}
       {lines.length > 0 && <div className="transcript">{lines.map((l, i) => l.facts ? <div key={i} className={`toolcard ${l.ok ? "" : "failed"}`}><span className="thead"><Glyph name={l.ok ? "check" : "alert"} />{l.text}<em>{l.ok ? "done" : "did not work"}</em></span>{l.facts.length > 0 && <dl>{l.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}</div> : <p key={i} className={l.who}>{l.href ? <a href={l.href} target="_blank" rel="noopener">{l.text}</a> : l.text}</p>)}<div ref={end} /></div>}
       {state === "live" && <form className="row" onSubmit={(e) => { e.preventDefault(); say(text); }}><input value={text} onChange={(e) => setText(e.target.value)} placeholder={`Or type to ${name}`} /><button className="btn">Send</button></form>}
+      </div>
     </div>
   );
 }

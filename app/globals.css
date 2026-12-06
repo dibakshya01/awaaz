@@ -1050,3 +1050,40 @@ footer nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;margi
 .rp2>:not(.rpcol){grid-column:1/-1}.rp2>.btn.wide{max-width:420px;justify-self:center}
 .rp2 .rpcol:first-child textarea{min-height:120px}
 .narrow:has(>.samples)>.trace{max-width:820px;margin-inline:auto}}
+
+/* The live voice stage, shared by Report and Talk: the wave is the real sound level, the state is always also text. */
+.vstage{position:relative;width:100%;border-radius:28px;padding:14px 16px 16px;background:var(--well);box-shadow:var(--well-in);overflow:hidden;isolation:isolate;gap:6px}
+.vwave{position:absolute;left:0;right:0;top:50%;width:100%;height:150px;transform:translateY(-58%);z-index:-1;pointer-events:none}
+.vs-top{align-self:stretch;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px}
+.vs-state{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-weight:600;color:var(--ink)}
+.vs-state i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.vstage.listening .vs-state i{background:var(--crit);box-shadow:0 0 0 4px var(--crit-soft);animation:vcbeat 1.2s ease-in-out infinite}
+.vstage.thinking .vs-state i{background:var(--warn);animation:vcbeat 1s ease-in-out infinite}
+.vstage.heard .vs-state i{background:var(--ok)}
+.vs-note{color:var(--muted);text-align:right}
+.rpcol>.rec.vstage>.recrow,.vstage>.recrow{background:none;box-shadow:none;padding:0;margin:4px auto 2px;gap:44px}
+.vstage .mic,.vstage .plane{margin:10px}
+.vstage .mic{box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 -8px 14px rgba(0,0,60,.18),0 0 0 8px color-mix(in srgb,var(--well) 80%,transparent),0 16px 28px -12px var(--action)}
+.vstage .mic.live{box-shadow:0 0 0 calc(8px + var(--lv,0)*22px) var(--crit-soft)}
+.vstage .plane{background:var(--surface)}
+.vstage audio{margin-top:6px}
+.vsteps{list-style:none;margin:8px 0 0;padding:4px;align-self:stretch;display:grid;grid-template-columns:repeat(4,auto);gap:4px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:12px;font-weight:500;color:var(--muted);text-align:center}
+.vsteps li{padding:6px 4px;border-radius:999px;white-space:nowrap;transition:background .3s,color .3s}
+.vsteps li.done{color:var(--ok)}.vsteps li.on{background:var(--action);color:var(--action-ink)}
+@media(max-width:760px){.vsteps{font-size:11px}.vs-note{display:none}.rpcol>.rec.vstage>.recrow,.vstage>.recrow{gap:20px}}
+
+/* Talk: the call on the left, the conversation on the right. */
+.lede2{margin:-6px 0 16px;color:var(--muted)}
+.live-call .stage.vstage{padding-bottom:20px}.live-call .stage.vstage .vwave{height:190px;transform:translateY(-50%)}
+.lc-empty{display:none}
+.lc-empty>b{font-size:15px}.lc-empty ul{list-style:none;margin:14px 0;padding:0;display:grid;gap:10px}
+.lc-empty li{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+.lc-empty li i{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--action-soft);color:var(--action)}.lc-empty li .gl{width:20px;height:20px}
+.lc-empty li span{display:flex;flex-direction:column;line-height:1.35}.lc-empty li small{color:var(--muted)}
+.live-call.panel .lc-empty{display:block;margin-top:8px}
+@media(min-width:1000px){.narrow.talk2{max-width:1120px}
+.live-call.panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:36px;align-items:start}
+.live-call.panel .lc-side{padding-left:36px;border-left:1px solid var(--line);min-height:100%;display:flex;flex-direction:column;gap:12px}
+.live-call.panel .lc-empty{margin-top:0}.live-call.panel .transcript{max-height:460px}}
+.live-call .stage.vstage{padding-top:26px;padding-bottom:28px}
+@media(max-width:760px){.vstage{padding:12px 10px 12px}.vsteps{font-size:10.5px;gap:2px;padding:3px}.vsteps li{padding:6px 2px}}

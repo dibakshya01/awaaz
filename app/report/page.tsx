@@ -116,7 +116,7 @@ export default function Report() {
 
     <div className="card form rp2">
       <div className="rpcol">
-      <Recorder key={round} onStart={() => { fresh(); if (sample) { setNote(""); setWard(""); setSample(""); } }} onAudio={(b) => { setAudio(b); if (b && !photo) say("photo"); }} onQuiet={() => say("quiet")}
+      <Recorder key={round} stage={done ? 4 : busy ? (u ? 2 : 1) : -1} onStart={() => { fresh(); if (sample) { setNote(""); setWard(""); setSample(""); } }} onAudio={(b) => { setAudio(b); if (b && !photo) say("photo"); }} onQuiet={() => say("quiet")}
         side={<div className="reccol"><button type="button" className={`plane ${ready ? "ready" : ""}`} disabled={busy || !ready} onClick={() => send()} aria-label={t("send", lang)}>
           {busy ? <span className="spin" /> : <svg viewBox="0 0 24 24"><path d="M3.4 20.6 21.6 12 3.4 3.4 3 10l11 2-11 2Z" /></svg>}</button><span className="reclabel">{busy ? "Working…" : t("send", lang)}</span></div>} />
 
@@ -140,12 +140,12 @@ export default function Report() {
       <label className="field">{t("note", lang)}<textarea rows={2} maxLength={600} value={note} placeholder="Waterlogging, pothole, broken light, garbage…" onChange={(e) => { fresh(); setNote(e.target.value); }} /></label>
       </div>
       <div className="rpcol">
-      <div className="field photo"><span>{t("photo", lang)} / video</span>
-        {[[photoInput, "image/*,video/*", undefined, t("photo", lang)], [camInput, "image/*", "environment", "Take a photo with the camera"], [vidInput, "video/*", "environment", "Record a video with the camera"]].map(([ref, accept, capture, name]) => <input key={name as string} ref={ref as React.RefObject<HTMLInputElement>} className="sr-file" type="file" accept={accept as string} capture={capture as "environment" | undefined} aria-label={name as string} tabIndex={-1} onChange={(e) => { const f = e.target.files?.[0]; if (f) addMedia(f); e.target.value = ""; }} />)}
+      <div className="field photo"><span>{lang === "en" ? "Add a photo or video" : t("photo", lang)}</span>
+        {[[photoInput, "image/*,video/*", undefined, t("photo", lang)], [camInput, "image/*", "environment", "Take a photo with the camera"], [vidInput, "video/*", "environment", "Record a video with the camera"]].map(([ref, accept, capture, name]) => <input key={name as string} ref={ref as React.RefObject<HTMLInputElement>} className="sr-file" hidden type="file" accept={accept as string} capture={capture as "environment" | undefined} aria-label={name as string} tabIndex={-1} onChange={(e) => { const f = e.target.files?.[0]; if (f) addMedia(f); e.target.value = ""; }} />)}
         {preview ? <figure className="shot"><img src={preview} alt="The picture that will be sent with your report" /><figcaption><span className="urgentpill ok"><Glyph name="check" />{fromVideo ? "One frame from your video" : "Photo ready"}</span><button type="button" className="chip" onClick={() => { fresh(); setPhoto(null); setPreview(""); setSharePhoto(false); }}>Remove</button></figcaption>
           <label className="sharepick"><input type="checkbox" checked={sharePhoto} onChange={(e) => setSharePhoto(e.target.checked)} /><span><b>Show this photo on the ward feed</b><small>Off: only the department sees it. On: neighbours see it with the issue, so check no face or number plate is in it.</small></span></label></figure>
           : <><div className="mediatray"><button type="button" onClick={() => camInput.current?.click()}><i><Glyph name="camera" /></i><b>Take a photo</b><small>Opens the camera</small></button><button type="button" onClick={() => vidInput.current?.click()}><i><Glyph name="video" /></i><b>Record a video</b><small>We keep one clear frame</small></button><button type="button" onClick={() => photoInput.current?.click()}><i><Glyph name="image" /></i><b>From gallery</b><small>Photo or video</small></button></div>
-            <button type="button" className="chip" onClick={samplePhoto}>Use a sample pothole photo (synthetic)</button></>}
+            <button type="button" className="chip" onClick={samplePhoto}>Use a sample photo</button></>}
       </div>
       <fieldset className="field"><legend>{t("severity", lang)}</legend>
         <div className="sev">{[1, 2, 3, 4, 5].map((n) => <button type="button" key={n} className={severity === n ? `on s${n}` : ""} aria-pressed={severity === n} onClick={() => setSeverity(n)}>{n}</button>)}</div>
