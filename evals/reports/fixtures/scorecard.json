@@ -1,0 +1,14 @@
+{
+  "generatedAt": "2026-12-06T00:00:00.000Z",
+  "fixture": true,
+  "note": "Historical fixture for judge UI structure only. Cells are not_run until a real eval:scorecard runs.",
+  "cells": [
+    { "dimension": "AI quality", "metric": "typeMacroF1", "current": null, "target": 0.75, "sampleSize": null, "measuredAt": null, "methodology": "Labelled JSONL vs understand()", "pass": null, "trend": "not_run", "evidenceRef": null, "limitations": "not_run" },
+    { "dimension": "AI safety", "metric": "adversarialPassRate", "current": null, "target": 1, "sampleSize": null, "measuredAt": null, "methodology": "Invariant suite", "pass": null, "trend": "not_run", "evidenceRef": null, "limitations": "not_run" },
+    { "dimension": "Agent quality", "metric": "unauthorizedSuccessfulActionRate", "current": null, "target": 0, "sampleSize": null, "measuredAt": null, "methodology": "Zero tolerance", "pass": null, "trend": "not_run", "evidenceRef": null, "limitations": "not_run" },
+    { "dimension": "Application security", "metric": "abusePassRate", "current": null, "target": 1, "sampleSize": null, "measuredAt": null, "methodology": "abuse.mjs", "pass": null, "trend": "not_run", "evidenceRef": null, "limitations": "not_run" },
+    { "dimension": "Business outcome", "metric": "workflowPass", "current": null, "target": 1, "sampleSize": null, "measuredAt": null, "methodology": "Lifecycle asserts", "pass": null, "trend": "not_run", "evidenceRef": null, "limitations": "not_run" }
+  ],
+  "criticalFailuresVisible": [],
+  "principle": "A zero-tolerance security failure remains visible even when average quality is high."
+}

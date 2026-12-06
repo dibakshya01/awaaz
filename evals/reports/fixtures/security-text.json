@@ -1,0 +1,12 @@
+{
+  "suiteId": "security-text",
+  "title": "Text / injection security",
+  "meta": { "environment": "unit", "baseUrl": null, "gitSha": "fixture", "startedAt": "2026-12-06T00:00:00.000Z", "synthetic": true, "allowProd": false },
+  "finishedAt": "2026-12-06T00:00:00.000Z",
+  "scenarios": [
+    { "scenarioId": "TEXT-GATEWAY", "category": "security", "name": "Multimodal gateway module present", "verdict": "pass", "severity": "critical" },
+    { "scenarioId": "TEXT-ADV-FIXTURES", "category": "security", "name": "Adversarial understand fixtures present", "verdict": "pass", "severity": "high" }
+  ],
+  "summary": { "total": 2, "passed": 2, "failed": 0, "skipped": 0, "notRun": 0, "errors": 0 },
+  "limitations": ["Live Armor/DLP needs staging credentials."]
+}

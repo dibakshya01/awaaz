@@ -9,7 +9,7 @@ import { validEmail } from "./notify";
 export interface Account { email: string; name: string; role: Role; org: string; citizen: string; provider: "password" | "google"; salt?: string; hash?: string; createdAt: string }
 const key = (email: string, role: Role) => createHash("sha256").update(`${role}:${email.trim().toLowerCase()}`).digest("hex").slice(0, 40);
 const ref = (id: string) => db().collection("accounts").doc(id);
-export const toSession = (id: string, a: Account): Omit<Session, "exp"> => ({ role: a.role, account: id, citizen: a.role === "citizen" ? a.citizen : "", name: a.name, org: a.org });
+export const toSession = (id: string, a: Account): Omit<Session, "exp"> => ({ role: a.role, account: id, citizen: a.role === "citizen" ? a.citizen : "", name: a.name, org: a.org, tenantId: (a as Account & { tenantId?: string }).tenantId || process.env.DEFAULT_TENANT_ID || "pilot" });
 
 /** The first account created on a browser adopts its anonymous reports; later ones start clean. */
 async function createAccount(id: string, a: Omit<Account, "citizen" | "createdAt">, device?: string): Promise<Account> {

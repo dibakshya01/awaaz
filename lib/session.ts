@@ -4,8 +4,22 @@ import { config } from "./config";
 
 export const COOKIE = "awaaz_session";
 export const TTL_S = 7 * 86_400;
-export type Role = "citizen" | "officer";
-export interface Session { role: Role; account: string; citizen: string; name: string; org: string; exp: number }
+/** Expanded staff roles; existing officers remain "officer". Live tools map staff → officer. */
+export type Role = "citizen" | "officer" | "supervisor" | "admin" | "auditor";
+export interface Session {
+  role: Role;
+  account: string;
+  citizen: string;
+  name: string;
+  org: string;
+  /** Server-assigned municipality id. Never taken from the client. */
+  tenantId?: string;
+  department?: string;
+  wards?: string[];
+  exp: number;
+}
+export const isStaffRole = (role: Role | string | undefined) =>
+  role === "officer" || role === "supervisor" || role === "admin";
 
 const mac = (payload: string, secret: string) => createHmac("sha256", secret).update(payload).digest("base64url");
 export const safeEqual = (a: string, b: string) => timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());

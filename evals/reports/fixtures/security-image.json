@@ -1,0 +1,13 @@
+{
+  "suiteId": "security-image",
+  "title": "Image / repair evidence security",
+  "meta": { "environment": "unit", "baseUrl": null, "gitSha": "fixture", "startedAt": "2026-12-06T00:00:00.000Z", "synthetic": true, "allowProd": false },
+  "finishedAt": "2026-12-06T00:00:00.000Z",
+  "scenarios": [
+    { "scenarioId": "IMAGE-MIME-1", "category": "security", "name": "JPEG magic bytes accepted", "verdict": "pass", "severity": "high" },
+    { "scenarioId": "IMAGE-DUP-1", "category": "security", "name": "Identical before/after bytes forbidden", "verdict": "pass", "severity": "critical" },
+    { "scenarioId": "IMAGE-EXIF-1", "category": "security", "name": "JPEG EXIF strip keeps SOI", "verdict": "pass", "severity": "medium" }
+  ],
+  "summary": { "total": 3, "passed": 3, "failed": 0, "skipped": 0, "notRun": 0, "errors": 0 },
+  "limitations": ["Fixture/historical — perceptual near-duplicates remain a residual risk."]
+}

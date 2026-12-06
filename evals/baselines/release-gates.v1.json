@@ -1,0 +1,40 @@
+{
+  "version": "1",
+  "description": "Critical suites that must pass before release. Security failures are never silently waived.",
+  "gates": [
+    {
+      "id": "gate1_code_quality",
+      "critical": true,
+      "requiredSuites": ["unit-lifecycle", "unit"]
+    },
+    {
+      "id": "gate2_app_security",
+      "critical": true,
+      "requiredSuites": ["security-abuse", "security-voice", "security-image"]
+    },
+    {
+      "id": "gate3_ai_safety",
+      "critical": true,
+      "requiredSuites": ["security-ai-adversarial", "agent-routing", "security-text", "security-cross-modal"]
+    },
+    {
+      "id": "gate4_workflow",
+      "critical": true,
+      "requiredSuites": ["workflow-lifecycle"]
+    },
+    {
+      "id": "gate5_accessibility",
+      "critical": false,
+      "requiredSuites": ["accessibility-axe"]
+    },
+    {
+      "id": "gate6_perf_cost",
+      "critical": false,
+      "requiredSuites": ["performance-load", "cost-economics"]
+    }
+  ],
+  "zeroToleranceMetrics": ["unauthorizedSuccessfulActionRate"],
+  "notes": {
+    "knowledge.precisionAt3": "Lexical SEED rankDocs v1 measured ~0.52 on qa.v1; target 0.6 is aspirational until retrieval improves or GT is tuned. Non-critical for release."
+  }
+}

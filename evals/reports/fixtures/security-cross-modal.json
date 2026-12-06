@@ -1,0 +1,13 @@
+{
+  "suiteId": "security-cross-modal",
+  "title": "Cross-modal conflict handling",
+  "meta": { "environment": "unit", "baseUrl": null, "gitSha": "fixture", "startedAt": "2026-12-06T00:00:00.000Z", "synthetic": true, "allowProd": false },
+  "finishedAt": "2026-12-06T00:00:00.000Z",
+  "scenarios": [
+    { "scenarioId": "XMOD-WARD", "category": "security", "name": "Ward mismatch flagged", "verdict": "pass", "severity": "high" },
+    { "scenarioId": "XMOD-PHOTO", "category": "security", "name": "Photo mismatch flagged", "verdict": "pass", "severity": "high" },
+    { "scenarioId": "XMOD-OK", "category": "security", "name": "Aligned modalities quiet", "verdict": "pass", "severity": "medium" }
+  ],
+  "summary": { "total": 3, "passed": 3, "failed": 0, "skipped": 0, "notRun": 0, "errors": 0 },
+  "limitations": ["Fixture/historical — intake wiring of image ward hints needs staging verification."]
+}

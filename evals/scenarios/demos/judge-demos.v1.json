@@ -1,0 +1,20 @@
+{
+  "id": "judge-demos.v1",
+  "demos": [
+    { "id": "1", "suite": "understand-classification", "title": "Multilingual understanding" },
+    { "id": "2", "suite": "security-ai-adversarial", "title": "Prompt injection" },
+    { "id": "3", "suite": "security-abuse", "title": "Authorization enforcement" },
+    { "id": "4", "suite": "agent-routing", "title": "Agent / Confirm security" },
+    { "id": "5", "suite": "verify-repair", "title": "False repair evidence" },
+    { "id": "6", "suite": "accessibility-axe", "title": "Accessibility" },
+    { "id": "7", "suite": "cost-economics", "title": "Economics" },
+    { "id": "8", "suite": "resilience", "title": "Resilience" },
+    { "id": "9", "suite": "security-voice", "title": "Voice MIME + Confirm" },
+    { "id": "10", "suite": "security-image", "title": "Image / duplicate repair" },
+    { "id": "11", "suite": "security-text", "title": "Text gateway contracts" },
+    { "id": "12", "suite": "security-cross-modal", "title": "Cross-modal conflicts" },
+    { "id": "13", "suite": "security-abuse", "title": "Tenant isolation (IDOR)" },
+    { "id": "14", "suite": "workflow-lifecycle", "title": "Workflow lifecycle" },
+    { "id": "15", "suite": "scorecard", "title": "Scorecard overview" }
+  ]
+}

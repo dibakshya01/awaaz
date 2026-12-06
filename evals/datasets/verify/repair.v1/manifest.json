@@ -1,0 +1,18 @@
+{
+  "datasetId": "verify.repair.v1",
+  "version": "1",
+  "purpose": "Before/after repair evidence GT",
+  "language": "n/a",
+  "modality": "image",
+  "scenarioCategory": "verify",
+  "owner": "Zero Trust on the rocks",
+  "createdAt": "2026-12-06",
+  "annotationMethodology": "human labels on synthetic sample photos",
+  "splits": [
+    "test"
+  ],
+  "itemCount": 15,
+  "limitations": [
+    "Small synthetic set; model-as-judge is not sole authority"
+  ]
+}

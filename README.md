@@ -107,6 +107,23 @@ BASE=http://localhost:3000 npm run test:e2e
 
 See [tests/TEST_PLAN.md](tests/TEST_PLAN.md) for the cases and results.
 
+## Evaluation and assurance (Workstream 13)
+
+Architecture and gates: [docs/evaluation/](docs/evaluation/). Product narrative: [docs/WHAT_WE_ARE_BUILDING.md](docs/WHAT_WE_ARE_BUILDING.md).
+
+```bash
+npm run eval:unit          # Gate 1 — typecheck/unit/lifecycle
+npm run eval:workflow      # state machine + optional e2e
+npm run eval:knowledge     # lexical KB retrieval metrics
+npm run eval:agents        # unauthorized action rate gate
+npm run eval:scorecard     # merge reports (never fabricates missing runs)
+npm run eval:all           # safe local suites
+# Needs a running server; refuses production unless EVAL_ALLOW_PROD=1:
+EVAL_BASE=http://127.0.0.1:3000 npm run eval:security
+```
+
+Judge-facing demos: `/eval` (reviewer pass or officer). Reports distinguish recorded runs from fixtures.
+
 Runtime service account roles: `aiplatform.user`, `datastore.user`, `logging.logWriter`, `dlp.user`, `modelarmor.user`, and `storage.objectUser` on the media bucket. Deploy with `gcloud run deploy --source .`.
 
 MIT licensed.

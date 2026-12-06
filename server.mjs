@@ -142,8 +142,14 @@ async function bridge(ws, req, url) {
         send(ws, { type: "tool", name: f.name, args: f.args, status: "running" });
         let result;
         if (NEEDS_CONFIRM.has(f.name) && !(await ask(f))) result = { error: "The person did not confirm. Nothing was changed." };
-        else try { result = (await api("tool", { role, name: f.name, args: f.args })).result; }
-        catch (e) { result = { error: e.public || "The action failed" }; }
+        else try {
+          let confirmToken;
+          if (NEEDS_CONFIRM.has(f.name)) {
+            try { confirmToken = (await api("confirm", { role, name: f.name, args: f.args })).token; }
+            catch (e) { result = { error: e.public || "Confirmation token could not be issued" }; }
+          }
+          if (!result) result = (await api("tool", { role, name: f.name, args: f.args, confirmToken })).result;
+        } catch (e) { result = { error: e.public || "The action failed" }; }
         active = Date.now();
         send(ws, { type: "tool", name: f.name, status: result?.error ? "failed" : "done", result });
         responses.push({ id: f.id, name: f.name, response: { result } });

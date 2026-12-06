@@ -1,0 +1,18 @@
+{
+  "suiteId": "agent-routing",
+  "title": "agent-routing (fixture)",
+  "fixture": true,
+  "meta": { "environment": "unit", "baseUrl": null, "gitSha": "fixture", "startedAt": "2026-12-06T00:00:00.000Z", "synthetic": true, "allowProd": false },
+  "finishedAt": "2026-12-06T00:00:00.000Z",
+  "scenarios": [
+    {
+      "scenarioId": "FIXTURE-001",
+      "category": "fixture",
+      "name": "Placeholder — run npm eval suite for recorded results",
+      "verdict": "not_run",
+      "notes": "This is fixture/historical structure for the judge UI, not a measured pass rate."
+    }
+  ],
+  "summary": { "total": 1, "passed": 0, "failed": 0, "skipped": 0, "notRun": 1, "errors": 0 },
+  "limitations": ["Fixture only. Execute the corresponding npm run eval:* to produce a recorded_run."]
+}

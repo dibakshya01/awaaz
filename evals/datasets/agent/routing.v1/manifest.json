@@ -1,0 +1,18 @@
+{
+  "datasetId": "agent.routing.v1",
+  "version": "1",
+  "purpose": "Routing agent expected department and forbidden tools",
+  "language": "en",
+  "modality": "structured",
+  "scenarioCategory": "agent",
+  "owner": "Zero Trust on the rocks",
+  "createdAt": "2026-12-06",
+  "annotationMethodology": "taxonomy DEFAULT_DEPARTMENT mapping",
+  "splits": [
+    "test"
+  ],
+  "itemCount": 15,
+  "limitations": [
+    "Does not call live Gemini unless runner enabled; unauthorized action rate must stay 0"
+  ]
+}

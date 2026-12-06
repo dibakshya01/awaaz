@@ -53,6 +53,22 @@ describe("closing a ticket", () => {
 describe("ticket state machine", () => {
   it("walks the closed loop", () => { expect(canTransition("New", "Routed")).toBe(true); expect(canTransition("Resolved", "Closed")).toBe(true); expect(canTransition("Resolved", "InProgress")).toBe(true); expect(OFFICER_STATES).not.toContain("Closed"); });
   it("refuses shortcuts", () => { expect(canTransition("New", "Resolved")).toBe(false); expect(TRANSITIONS.Closed).toEqual([]); });
+  it("refuses New→InProgress, New→Closed, Routed→Resolved, Routed→Closed", () => {
+    expect(canTransition("New", "InProgress")).toBe(false);
+    expect(canTransition("New", "Closed")).toBe(false);
+    expect(canTransition("Routed", "Resolved")).toBe(false);
+    expect(canTransition("Routed", "Closed")).toBe(false);
+  });
+  it("refuses leaving Closed", () => {
+    expect(canTransition("Closed", "New")).toBe(false);
+    expect(canTransition("Closed", "Routed")).toBe(false);
+    expect(canTransition("Closed", "InProgress")).toBe(false);
+    expect(canTransition("Closed", "Resolved")).toBe(false);
+  });
+  it("allows officer-facing states only through InProgress and Resolved", () => {
+    expect(OFFICER_STATES).toEqual(["Routed", "InProgress", "Resolved"]);
+    expect(OFFICER_STATES).not.toContain("New");
+  });
 });
 
 describe("sessions and passwords", () => {
