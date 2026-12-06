@@ -58,11 +58,18 @@ export async function mutateTicket(id: string, fn: (t: Ticket) => Ticket): Promi
 
 export async function saveMetric(m: Metric) {
   console.log(JSON.stringify({ severity: "INFO", message: "model_call", ...m }));
-  try { await db().collection("metrics").add(m); } catch (e) { console.error("metric_write_failed", (e as Error).message); }
+  try { await db().collection("metrics").add(m); metricCache = undefined; } catch (e) { console.error("metric_write_failed", (e as Error).message); }
 }
-export async function listMetrics(limit = 2500): Promise<Metric[]> {
-  const snap = await db().collection("metrics").orderBy("createdAt", "desc").limit(limit).get();
-  return snap.docs.map((d) => d.data() as Metric);
+const METRIC_ROWS = 2500;
+let metricCache: { at: number; rows: Promise<Metric[]> } | undefined;
+/** Newest metrics, cached briefly because the Control Room polls. A metric written on this instance clears the cache. */
+export function listMetrics(limit = METRIC_ROWS): Promise<Metric[]> {
+  if (!metricCache || Date.now() - metricCache.at > 10_000) {
+    const rows = db().collection("metrics").orderBy("createdAt", "desc").limit(METRIC_ROWS).get().then((s) => s.docs.map((d) => d.data() as Metric));
+    rows.catch(() => (metricCache = undefined));
+    metricCache = { at: Date.now(), rows };
+  }
+  return metricCache.rows.then((r) => r.slice(0, limit));
 }
 
 /** Global daily cap: a public, no-login URL must not be able to drain the credits. */
