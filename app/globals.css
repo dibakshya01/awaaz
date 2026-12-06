@@ -1249,3 +1249,37 @@ footer nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;margi
   .landing>.hero2 .vc{zoom:1}
   .landing>.coverage .worldmap{max-height:440px}
 }
+
+/* Fit, second pass: nothing is enlarged; the first screen appears once it has been sized, so it never jumps. */
+@media(min-width:1001px){
+  .landing>.hero2{transition:opacity .25s}
+  .landing:not(.fitted)>.hero2{opacity:0;animation:fitlate 0s 2s forwards}
+  .landing>section.tight{padding-block:10px}
+  .landing>section.tight .lp-head{margin-bottom:18px}.landing>section.tight .lp-head h2{font-size:32px;margin-bottom:6px}
+  .landing>section.tight .lp-bento{gap:14px}.landing>section.tight .lp-b{min-height:0;padding:18px 20px;gap:6px}.landing>section.tight .lp-b h3{font-size:18px;margin-top:2px}.landing>section.tight .lp-b p{font-size:14.5px;line-height:1.45}
+  .landing>.coverage.tight .worldmap{max-height:calc(100svh - 400px)}
+}
+@keyframes fitlate{to{opacity:1}}
+@media(max-height:720px) and (min-width:1001px){.cue2{width:44px;height:44px;bottom:8px}.cue2 span{width:44px;height:44px}.cue2 svg{width:20px;height:20px}}
+@keyframes cueripple{0%{transform:scale(1);opacity:.5}100%{transform:scale(1.55);opacity:0}}
+
+/* Fit, final: every section fills the window under the header; scrolling lands on a section. */
+@media(min-width:1001px){
+  main.mk{padding-top:0}
+  html:has(.landing){scroll-snap-type:y mandatory;scroll-padding-top:var(--lp-head,80px)}
+  .landing>section,.landing>.voices{scroll-snap-align:start;scroll-margin-top:var(--lp-head,80px)}
+  .landing>.hero2{scroll-margin-top:calc(var(--lp-head,80px) + var(--lp-over,0px));padding-block:36px}
+  .landing>.closing{scroll-snap-align:end;scroll-margin-top:0}
+  .landing>.reviewer{margin:14px auto 16px}
+  .landing>.voices{margin:0 0 40px;padding-top:40px}.landing>.proof{margin-bottom:72px}
+  .landing>.lp-story{margin-bottom:72px}
+  .landing>section:not(.hero2):not(.lp-story):not(.closing){padding-block:32px}
+  .landing>section.tight:not(.hero2):not(.lp-story):not(.closing){padding-block:12px}
+  .landing>.hero2.tight{padding-block:12px}
+  .landing>.coverage .worldmap,.landing>.coverage.tight .worldmap{max-height:440px}
+  .landing>.coverage.tight .worldmap{max-height:300px}
+}
+@media(min-width:1001px){
+  html:has(.landing){scroll-snap-type:none}
+  .landing{overflow-x:visible}.landing>.voices{overflow-x:clip}
+}

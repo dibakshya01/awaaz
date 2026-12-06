@@ -22,11 +22,12 @@ export default function Home() {
   const { lang } = useLang();
   const [s, set] = useState<{ voices: number; sample: number; liveReplyMs: number | null; costPerReportUsd: number | null } | null>(null);
   useEffect(() => { fetch("/api/stats").then((r) => (r.ok ? r.json() : null)).then(set).catch(() => {}); }, []);
-  const [reviewer, setReviewer] = useState(false);
-  useEffect(() => { fetch("/api/auth").then((r) => r.json()).then((a) => setReviewer(!!a.pass)).catch(() => {}); }, []);
+  const [reviewer, setReviewer] = useState(false), [known, setKnown] = useState(false);
+  // The first screen is sized only once it is known whether the reviewer banner is part of it, so it never shifts.
+  useEffect(() => { fetch("/api/auth").then((r) => r.json()).then((a) => setReviewer(!!a.pass)).catch(() => {}).finally(() => setKnown(true)); }, []);
   return (<div className="landing">
     <Reveal />
-    <Fit />
+    {known && <Fit />}
     {reviewer && <div className="card reviewer" role="status"><i aria-hidden="true"><Glyph name="check" /></i><p><b>Reviewer access is on</b><span>Both sides are open to you. Pick one to start.</span></p><div><Link className="btn primary" href="/citizen">Resident side</Link><Link className="btn" href="/login?as=officer">Control Room</Link></div></div>}
     <section className="hero2">
       <div className="hero-copy">

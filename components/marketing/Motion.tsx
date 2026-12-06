@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useLayoutEffect } from "react";
 
 const VOICES = [["বেহালায় আমাদের গলিতে জল জমে আছে।", "Behala"], ["There is a deep pothole outside the bus stop.", "Gariahat"], ["तीन रातों से सड़क की बत्ती बंद है।", "Park Street"], ["How do I get a birth certificate?", "Dum Dum"], ["Garbage has not been collected for four days.", "Tollygunge"], ["ম্যানহোলটা খোলা পড়ে আছে, বাচ্চারা যাতায়াত করে।", "Salt Lake"], ["Move the market, but keep the vendors.", "New Town"], ["पानी कल सुबह से नहीं आया।", "Shyambazar"]];
 
@@ -16,22 +16,6 @@ export function Voices() {
 export function ScrollCue() {
   const [gone, setGone] = useState(false);
   useEffect(() => { const f = () => setGone(window.scrollY > 220); f(); window.addEventListener("scroll", f, { passive: true }); return () => window.removeEventListener("scroll", f); }, []);
-  // A small peek down and back, so it is felt that there is more below. Any touch, wheel or key cancels it.
-  useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches || location.hash) return;
-    let busy = false; const timers: ReturnType<typeof setTimeout>[] = [];
-    const stop = () => { busy = true; timers.forEach(clearTimeout); };
-    const events = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
-    events.forEach((e) => window.addEventListener(e, stop, { passive: true, once: true }));
-    const peek = () => {
-      if (busy || document.hidden || window.scrollY > 4) return;
-      const d = Math.round(Math.min(150, window.innerHeight * 0.17));
-      window.scrollTo({ top: d, behavior: "smooth" });
-      timers.push(setTimeout(() => { if (!busy && Math.abs(window.scrollY - d) < 12) window.scrollTo({ top: 0, behavior: "smooth" }); }, 900));
-    };
-    timers.push(setTimeout(peek, 1500), setTimeout(peek, 7000));
-    return () => { stop(); events.forEach((e) => window.removeEventListener(e, stop)); };
-  }, []);
   return <button type="button" aria-label="See how it works" className={`cue2 ${gone ? "gone" : ""}`} tabIndex={gone ? -1 : 0} onClick={() => document.getElementById("more")?.scrollIntoView({ behavior: "smooth" })}><i aria-hidden="true" /><i aria-hidden="true" /><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 6 6 6 6-6" /><path d="m6 13 6 6 6-6" /></svg></span></button>;
 }
 
@@ -40,29 +24,64 @@ export function ScrollCue() {
  * content fills the space under the header without spilling, and centred there. Re-run when the window changes.
  */
 export function Fit() {
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const root = document.querySelector<HTMLElement>(".landing");
+    if (!root) return;
+    const PROPS = ["zoom", "min-height", "width", "margin-left"];
+    let head = 80, over = 0;
     const run = () => {
-      const head = document.querySelector<HTMLElement>("header.top")?.offsetHeight ?? 80;
-      const banner = document.querySelector<HTMLElement>(".landing>.reviewer");
+      head = document.querySelector<HTMLElement>("header.top")?.offsetHeight ?? 80;
+      const banner = root.querySelector<HTMLElement>(":scope>.reviewer");
+      over = banner ? banner.offsetHeight + 30 : 0;
       document.documentElement.style.setProperty("--lp-head", `${head}px`);
-      document.querySelectorAll<HTMLElement>(".landing>section:not(.lp-story):not(.closing)").forEach((s) => {
-        s.style.removeProperty("zoom"); s.style.removeProperty("min-height");
-        if (window.innerWidth <= 1000) return;
-        let room = window.innerHeight - head;
-        if (banner && s.classList.contains("hero2")) room -= banner.offsetHeight + 30;
-        let z = 1;
-        for (let k = 0; k < 3; k++) {
-          s.style.setProperty("min-height", "0px"); s.style.setProperty("zoom", String(z));
-          const natural = s.getBoundingClientRect().height / z;
-          z = Math.max(0.7, Math.min(1.3, room / natural));
-        }
+      document.documentElement.style.setProperty("--lp-over", `${over}px`);
+      const wide = window.innerWidth > 1000, box = root.clientWidth;
+      root.querySelectorAll<HTMLElement>(":scope>section:not(.lp-story):not(.closing)").forEach((s) => {
+        PROPS.forEach((p) => s.style.removeProperty(p)); s.classList.remove("tight");
+        if (!wide) return;
+        const room = window.innerHeight - head - (s.classList.contains("hero2") ? over : 0);
+        // The section may use the full window width when it is enlarged, so two columns never get squeezed.
+        const size = (z: number) => {
+          const shown = Math.max(box, Math.min(window.innerWidth - 96, box * z));
+          s.style.setProperty("zoom", String(z)); s.style.setProperty("min-height", "0px");
+          s.style.setProperty("width", `${shown / z}px`); s.style.setProperty("margin-left", `${(box - shown) / 2 / z}px`);
+          return s.getBoundingClientRect().height / z;
+        };
+        let natural = size(1), z = 1;
+        if (natural > room) { s.classList.add("tight"); natural = size(1); }
+        for (let k = 0; k < 4; k++) { z = Math.max(0.8, Math.min(1.45, room / natural)); natural = size(z); }
         s.style.setProperty("zoom", z.toFixed(3)); s.style.setProperty("min-height", `${(room / z).toFixed(1)}px`);
       });
+      root.classList.add("fitted");
     };
     run();
-    const timers = [setTimeout(run, 400), setTimeout(run, 1600)];
-    window.addEventListener("resize", run); document.fonts?.ready.then(run).catch(() => {});
-    return () => { timers.forEach(clearTimeout); window.removeEventListener("resize", run); };
+    let t: ReturnType<typeof setTimeout>;
+    const later = () => { clearTimeout(t); t = setTimeout(run, 120); };
+    window.addEventListener("resize", later); document.fonts?.ready.then(run).catch(() => {});
+    // When a scroll comes to rest between two sections, carry on to the one in the direction of travel, so a
+    // section always sits squarely in the window. Never pulls back, and leaves the long story section free.
+    let from = window.scrollY, aim: number | null = null, st: ReturnType<typeof setTimeout>;
+    const settle = () => {
+      const y = window.scrollY, dir = Math.sign(y - from); from = y;
+      if (aim != null && Math.abs(y - aim) < 3) { aim = null; return; }
+      aim = null;
+      if (!dir || window.innerWidth <= 1000) return;
+      const room = window.innerHeight - head, max = document.documentElement.scrollHeight - window.innerHeight;
+      const tops = [...root.querySelectorAll<HTMLElement>(":scope>section,:scope>.voices")].map((e) => {
+        // Sections that have not risen into place yet are drawn a little lower; measure where they will rest.
+        const lift = new DOMMatrix(getComputedStyle(e).transform).m42 * (parseFloat(e.style.zoom) || 1);
+        return Math.round(e.getBoundingClientRect().top - lift + y - head - (e.classList.contains("hero2") ? over : 0));
+      });
+      // Close to a section start: finish on it. Otherwise go on to the next one in the direction of travel.
+      const near = tops.reduce((a, v) => (Math.abs(v - y) < Math.abs(a - y) ? v : a), tops[0]);
+      const to = Math.abs(near - y) < room * 0.12 ? near : dir > 0 ? tops.find((v) => v > y + 2) : [...tops].reverse().find((v) => v < y - 2);
+      if (to == null || Math.abs(to - y) < 3 || Math.abs(to - y) >= room || to > max + 2) return;
+      aim = to;
+      window.scrollTo({ top: to, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    };
+    const onScroll = () => { clearTimeout(st); st = setTimeout(settle, 130); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { clearTimeout(t); clearTimeout(st); window.removeEventListener("resize", later); window.removeEventListener("scroll", onScroll); };
   }, []);
   return null;
 }
