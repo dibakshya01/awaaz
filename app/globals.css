@@ -529,9 +529,9 @@ input[type=file]::file-selector-button{font:inherit;font-size:14px;font-weight:5
 .crow .grow{display:grid;gap:3px;min-width:0}.crow .grow>.muted{display:inline-flex;align-items:center;gap:3px}.crow .grow .gl{width:12px;height:12px}
 .crow .htrack{height:5px;margin-top:4px}
 .cvoices{flex:0 0 52px;display:grid;justify-items:center;line-height:1.1}.cvoices b{font-size:20px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}.cvoices small{font-size:11px;color:var(--muted)}
-.live{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--well);color:var(--muted);white-space:nowrap}
-.live::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
-.live.live{background:var(--ok-soft);color:var(--ok)}.live.live::before{animation:livedot 1.8s ease-in-out infinite}
+span.live{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--well);color:var(--muted);white-space:nowrap}
+span.live::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+span.live.live{background:var(--ok-soft);color:var(--ok)}span.live.live::before{animation:livedot 1.8s ease-in-out infinite}
 @keyframes livedot{50%{opacity:.35}}
 @media(prefers-reduced-motion:reduce){.live.live::before{animation:none}}
 .qlist{display:grid;gap:8px;margin:8px 0 16px}.qlist>div{display:grid;grid-template-columns:104px 1fr;gap:12px;align-items:start;font-size:14px;line-height:1.5}
@@ -582,9 +582,9 @@ input[type=file]::file-selector-button{font:inherit;font-size:14px;font-weight:5
 .ask .chip .gl{width:14px;height:14px}
 .heardback{display:flex;gap:10px;margin-top:10px;padding:12px 14px;border-radius:14px;background:var(--ok-soft)}
 .heardback>.gl{flex:0 0 18px;width:18px;height:18px;color:var(--ok)}.heardback p{margin:2px 0 6px;font-size:14px}
-.live.support{background:var(--ok-soft);color:var(--ok)}.live.oppose{background:var(--crit-soft);color:var(--crit)}.live.mixed,.live.connecting{background:var(--warn-soft);color:var(--warn)}
-.live.listening{background:var(--ok-soft);color:var(--ok)}.live.speaking{background:color-mix(in srgb,var(--action) 12%,transparent);color:var(--action)}
-.live.listening::before,.live.speaking::before,.live.connecting::before{animation:livedot 1.4s ease-in-out infinite}
+span.live.support{background:var(--ok-soft);color:var(--ok)}span.live.oppose{background:var(--crit-soft);color:var(--crit)}span.live.mixed,span.live.connecting{background:var(--warn-soft);color:var(--warn)}
+span.live.listening{background:var(--ok-soft);color:var(--ok)}span.live.speaking{background:color-mix(in srgb,var(--action) 12%,transparent);color:var(--action)}
+span.live.listening::before,span.live.speaking::before,span.live.connecting::before{animation:livedot 1.4s ease-in-out infinite}
 
 /* ── Live call: a stage that shows who is talking ── */
 .stage{position:relative}
