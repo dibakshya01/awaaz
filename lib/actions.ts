@@ -22,8 +22,9 @@ export async function officerTransition(id: string, to: TicketState, opts: { not
     const before = current.media.image ? await getMedia(current.media.image).catch(() => undefined) : undefined;
     verification = await verifyFix(current, before, opts.after, requestId);
     afterPath = await putMedia(`${id}/after-${requestId}.${opts.after.mime.split("/")[1]}`, opts.after.data, opts.after.mime);
-    if (verification.verdict === "not_fixed" && !opts.override) return { ticket: current, blocked: verification };
-    if (verification.verdict === "not_fixed") verification.officerOverride = true;
+    // Only a clear "fixed" closes on its own. "not_fixed", "unclear" and a failed check all need the officer's recorded override.
+    if (verification.verdict !== "fixed" && !opts.override) return { ticket: current, blocked: verification };
+    if (verification.verdict !== "fixed") verification.officerOverride = true;
   }
   const now = new Date().toISOString();
   let ticket = await mutateTicket(id, (t) => {
@@ -57,6 +58,23 @@ export async function citizenObject(id: string, citizenHash: string, reason = ""
       ...t, status: "InProgress", objectUntil: undefined, objections: (t.objections || 0) + 1, verification: undefined, media: { audio: t.media.audio, image: t.media.image },
       lifecycle: [...t.lifecycle, { state: "InProgress", at: new Date().toISOString(), by: "citizen", note: why ? `Objected: ${why}` : "Objected: not fixed" }],
     };
+  });
+}
+
+/** The reporter adds a photo or the exact place after sending. The photo stays with the department; it is never put on the public feed from here. */
+export async function citizenAttach(id: string, citizenHash: string, add: { image?: { data: Buffer; mime: string }; geo?: { lat: number; lng: number } }) {
+  const before = await getTicket(id);
+  if (!before) throw new HttpError(404, "Ticket not found");
+  if (before.citizenHash !== citizenHash) throw new HttpError(403, "Only the person who reported this can add to it");
+  if (before.status === "Closed") throw new HttpError(409, "This ticket is closed. Please file a new report.");
+  if (add.image && before.media.image) throw new HttpError(409, "This report already has a photo");
+  const path = add.image ? await putMedia(`${id}/before.${add.image.mime === "image/png" ? "png" : add.image.mime === "image/webp" ? "webp" : "jpeg"}`, add.image.data, add.image.mime) : undefined;
+  if (add.image && !path) throw new HttpError(503, "The photo could not be stored. Try again.");
+  return mutateTicket(id, (t) => {
+    if (t.citizenHash !== citizenHash) throw new HttpError(403, "Only the person who reported this can add to it");
+    const what = [path && "a photo", add.geo && "the exact location"].filter(Boolean).join(" and ");
+    return { ...t, ...(add.geo ? { geo: add.geo } : {}), ...(path ? { hasPhoto: true, media: { ...t.media, image: path } } : {}),
+      lifecycle: [...t.lifecycle, { state: t.status, at: new Date().toISOString(), by: "citizen", note: `Reporter added ${what}` }] };
   });
 }
 

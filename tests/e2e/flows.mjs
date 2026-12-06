@@ -32,7 +32,7 @@ async function fill(p, label, value) {
   await h.asElement().type(value);
 }
 async function noSideways(p, where, problems) {
-  const over = await p.evaluate(() => { const w = document.documentElement.clientWidth; return [...document.querySelectorAll("main *")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > w + 2) && !e.closest(".scroll,.worldmap,.transcript,.voices"); }).slice(0, 3).map((e) => e.tagName + "." + e.className?.baseVal === undefined ? e.tagName + "." + e.className : e.tagName); });
+  const over = await p.evaluate(() => { const w = document.documentElement.clientWidth; return [...document.querySelectorAll("main *")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > w + 2) && !e.closest(".scroll,.samples,.worldmap,.transcript,.voices"); }).slice(0, 3).map((e) => e.tagName + "." + e.className?.baseVal === undefined ? e.tagName + "." + e.className : e.tagName); });
   if (over.length) problems.push(`overflow on ${where}: ${over.join(", ")}`);
 }
 async function test(size, name, fn) {
@@ -99,7 +99,7 @@ for (const size of (process.env.SIZES || "desktop,tablet,phone").split(",")) {
     await q.type(".queue-search", id);
     await q.waitForFunction((i) => [...document.querySelectorAll(".queue button")].some((b) => b.textContent.includes(i)), { timeout: 30000 }, id);
     await q.evaluate((i) => [...document.querySelectorAll(".queue button")].find((b) => b.textContent.includes(i)).click(), id);
-    await q.waitForFunction((i) => document.querySelector(".detail h3")?.textContent === i, { timeout: 20000 }, id);
+    await q.waitForFunction((i) => document.querySelector(".detail h3")?.textContent.startsWith(i), { timeout: 20000 }, id);
     await noSideways(q, "control", problems); await q.screenshot({ path: `test-output/${size}-control-detail.png` });
     await click(q, "Mark in progress"); await until(q, "Citizen told"); await click(q, "Mark closed"); await q.waitForFunction(() => /open to objection/i.test(document.querySelector(".detail .state")?.textContent || ""), { timeout: 40000 });
     for (const tab of ["Metrics", "Knowledge base", "Voice campaigns", "Voice command"]) { await q.evaluate((t) => [...document.querySelectorAll(`button[data-tab="${t}"]`)].find((b) => b.offsetParent || b.closest(".tabbar")).click(), tab); await wait(1500); await noSideways(q, tab, problems); await q.screenshot({ path: `test-output/${size}-control-${tab.replace(/ /g, "-")}.png` }); }

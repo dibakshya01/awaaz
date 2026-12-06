@@ -100,7 +100,8 @@ npm install
 cp .env.example .env.local   # fill in
 gcloud auth application-default login
 npm run dev                  # http://localhost:3000
-npm test && npm run typecheck
+npm test && npm run typecheck && npm run lint
+npm run build && npm start   # production mode, any shell
 BASE=http://localhost:3000 npm run test:abuse
 BASE=http://localhost:3000 npm run test:e2e
 ```

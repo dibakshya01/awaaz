@@ -1,4 +1,4 @@
-/** Drawn faces, so the voices feel like someone. Illustrations only: none of these is a real person. */
+/** Faces, so the voices feel like someone. The persona portraits are AI-generated images and the ticket faces are drawn: none of these is a real person. */
 import { PERSONAS, type PersonaKey } from "@/lib/personas";
 
 const SKIN = ["#f3c9a4", "#e0a77a", "#c4885c", "#9a6240"], HAIR = ["#1f1a1a", "#3b2a22", "#5a4636", "#8b8f99"], SHIRT = ["#2450e6", "#0f7a52", "#a96f0c", "#8a3ffc", "#c4561f", "#23808f"];
@@ -30,8 +30,9 @@ function Face({ n, shirt, bg, prop, talking }: { n: number; shirt: string; bg: s
 }
 
 export function Persona({ who, size = 56, talking }: { who: PersonaKey; size?: number; talking?: boolean }) {
-  const p = PERSONAS[who], n = { report: 33, talk: 97, pulse: 66, asks: 120, queue: 11, campaigns: 41, knowledge: 74, voice: 100, metrics: 5 }[who];
-  return <span className={`avatar ${talking ? "talking" : ""}`} style={{ width: size, height: size }} role="img" aria-label={p.name}><Face n={n} shirt={p.accent} bg={`${p.accent}22`} prop={p.prop} talking={talking} /></span>;
+  const p = PERSONAS[who];
+  // eslint-disable-next-line @next/next/no-img-element
+  return <span className={`avatar photo ${talking ? "talking" : ""}`} style={{ width: size, height: size, ["--pa" as string]: p.accent }} role="img" aria-label={`${p.name} (AI-generated portrait)`}><img src={`/personas/${who}.jpg`} alt="" width={size} height={size} loading="lazy" /></span>;
 }
 /** A person behind a ticket: a stand-in face derived from the ticket id, never from the person. */
 export function Citizen({ id, size = 34 }: { id: string; size?: number }) {

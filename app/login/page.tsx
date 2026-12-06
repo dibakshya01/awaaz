@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import Logo from "@/components/Logo";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/Shell";
@@ -14,7 +15,9 @@ function Login() {
   const router = useRouter(), params = useSearchParams();
   const { setUser } = useAuth();
   const asked = params.get("as");
-  const [role, setRole] = useState<Role | null>(asked === "officer" || asked === "citizen" ? asked : null);
+  // The side being signed in to lives in the address, so the browser's Back button returns to the chooser.
+  const role: Role | null = asked === "officer" || asked === "citizen" ? asked : null;
+  const setRole = (r: Role | null) => router.push(r ? `/login?as=${r}` : "/login");
   const [mode, setMode] = useState<"login" | "register">("login");
   const [f, setF] = useState({ name: "", org: "", email: "", password: "", activation: "" });
   const [info, setInfo] = useState<{ demoOfficer: boolean; googleClientId: string | null; user: any; pass?: boolean; gated?: boolean }>({ demoOfficer: false, googleClientId: null, user: null });
@@ -44,7 +47,7 @@ function Login() {
   const input = (k: keyof typeof f, label: string, extra: React.InputHTMLAttributes<HTMLInputElement>) => <label className="field">{label}<input required value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} {...extra} /></label>;
 
   if (!role) return (<div className="auth">
-    <h1 className="auth-title">Welcome to Awaaz</h1><p className="muted center-text">Who is signing in?</p>
+    <div className="authmark"><Logo size={68} live /></div><h1 className="auth-title">Welcome to Awaaz</h1><p className="muted center-text">Who is signing in?</p>
     <div className="chooser">
       <button className="whocard big" onClick={() => setRole("citizen")}><CitizenIcon /><b>I’m a citizen</b><small>Report, follow your tickets, support neighbours</small></button>
       <button className="whocard big" onClick={() => setRole("officer")}><CityIcon /><b>I’m a municipal organisation</b><small>Control Room, campaigns, voice command</small></button>
@@ -53,8 +56,9 @@ function Login() {
   </div>);
 
   return (<div className="auth">
-    <button className="chip" onClick={() => { setRole(null); setErr(""); }}>← Change</button>
-    <h1 className="auth-title">{role === "citizen" ? "Citizen" : "Municipal organisation"}</h1>
+    <button type="button" className="backlink" onClick={() => { setRole(null); setErr(""); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>Back</button>
+    <h1 className="auth-title">Log in to Awaaz</h1>
+    <div className="seg2" role="group" aria-label="Who is signing in">{(["citizen", "officer"] as const).map((r) => <button key={r} type="button" className={role === r ? "on" : ""} aria-pressed={role === r} onClick={() => { if (role !== r) { router.replace(`/login?as=${r}`); setErr(""); } }}>{r === "citizen" ? <CitizenIcon /> : <CityIcon />}{r === "citizen" ? "Citizen" : "Municipal organisation"}</button>)}</div>
     <div className="card form">
       <div className="tabs"><button className={mode === "login" ? "on" : ""} onClick={() => { setMode("login"); setErr(""); }}>Log in</button><button className={mode === "register" ? "on" : ""} onClick={() => { setMode("register"); setErr(""); }}>Create account</button></div>
       <form onSubmit={(e) => { e.preventDefault(); go({ action: mode, ...f }, role); }}>
@@ -65,9 +69,9 @@ function Login() {
         {mode === "register" && role === "officer" && input("activation", "Activation code (from your demo)", { type: "password", maxLength: 80, autoComplete: "off" })}
         <button className="btn primary wide" disabled={busy}>{busy ? "…" : mode === "login" ? "Log in" : "Create account"}</button>
       </form>
-      {info.googleClientId && <><p className="or"><span>or</span></p><div ref={gbtn} className="gbtn" /></>}
+      {info.googleClientId && <><p className="or"><span>Or</span></p><div ref={gbtn} className="gbtn" /></>}
       {err && <p className="err" role="alert">{err}</p>}
-      <p className="or"><span>just looking?</span></p>
+      <p className="or"><span>Just looking?</span></p>
       {role === "citizen" ? <button className="btn wide" disabled={busy} onClick={() => go({ action: "demo" }, "citizen")}>Continue as demo citizen</button>
         : info.demoOfficer ? <button className="btn wide" disabled={busy} onClick={() => go({ action: "demo" }, "officer")}>Enter as demo officer (for judges)</button> : <p className="muted small">The demo Control Room opens with the reviewer access link or code. Municipalities can ask for a demo from the home page.</p>}
       {info.gated && (info.pass ? <p className="muted small center-text">✓ Reviewer access is on.</p> : <form className="row" onSubmit={unlock}><input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Reviewer access code" aria-label="Reviewer access code" autoComplete="off" maxLength={40} /><button className="btn" disabled={!code.trim()}>Unlock</button></form>)}

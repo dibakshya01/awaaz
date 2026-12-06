@@ -19,7 +19,7 @@ export default function Petition() {
     if (navigator.share) await navigator.share({ title: "Bring Awaaz to our area", url }).catch(() => {});
     else { await navigator.clipboard.writeText(url); setCopied(true); }
   };
-  if (!d) return <div className="narrow">{err ? <><p className="err">{err}</p><Link href="/#coverage">← Check an area</Link></> : <p className="muted">Loading…</p>}</div>;
+  if (!d) return <div className="narrow">{err ? <><p className="err">{err}</p><Link className="backlink" href="/#coverage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>Check an area</Link></> : <p className="muted">Loading…</p>}</div>;
   const { petition: p, signed, contacts } = d, goal = [50, 100, 250, 500, 1000, 5000].find((g) => g > p.signatures) || p.signatures + 1000;
   return (<div className="narrow">
     <p className="eyebrow">Citizen petition</p>
@@ -34,6 +34,6 @@ export default function Petition() {
     </div>
     <h3>Your area’s official contacts</h3>
     {contacts.map((c: any) => <div key={c.office} className="card result contact"><span className="state">Sample contact, not official</span><b>{c.office}</b><p>{c.email}<br />{c.phone}<br /><span className="muted small">{c.hours}</span></p></div>)}
-    <p><Link href="/#coverage">← Check another area</Link></p>
+    <p><Link className="backlink" href="/#coverage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>Check another area</Link></p>
   </div>);
 }

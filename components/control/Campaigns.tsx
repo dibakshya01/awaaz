@@ -1,7 +1,17 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { ago, api, playFrom } from "@/lib/client";
+import Glyph from "@/components/Glyph";
 import { WARDS } from "@/lib/taxonomy";
+
+const LANG: Record<string, string> = { en: "English", hi: "Hindi", bn: "Bengali", ta: "Tamil", mr: "Marathi" };
+const STANCE: Record<string, string> = { support: "c5", oppose: "c4", mixed: "c2", neutral: "c7" };
+function Share({ title, rows, tone }: { title: string; rows: [string, number][]; tone?: Record<string, string> }) {
+  const sum = rows.reduce((a, [, v]) => a + v, 0) || 1, sorted = [...rows].sort((a, b) => b[1] - a[1]);
+  return <div className="share"><h4>{title}</h4>
+    <div className="stack" role="img" aria-label={title}>{sorted.map(([k, v], i) => <i key={k} className={tone?.[k] || `c${i % 8}`} style={{ flexGrow: Math.max(0.01, v / sum) }} title={`${k}: ${v}`} />)}</div>
+    <ul className="legend slim">{sorted.map(([k, v], i) => <li key={k}><i className={tone?.[k] || `c${i % 8}`} /><span>{LANG[k] || k.replace(/^\w/, (c) => c.toUpperCase())}</span><b>{v}</b><small>{Math.round((v / sum) * 100)}%</small></li>)}</ul></div>;
+}
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export default function Campaigns() {
@@ -28,19 +38,22 @@ export default function Campaigns() {
         <button className="btn primary" disabled={busy === "new"}>{busy === "new" ? "Writing the question…" : "Write in 3 languages and launch"}</button>
       </form>
       {err && <p className="err">{err}</p>}
-      {list.map((x) => <button key={x.id} className={`card issue ${sel === x.id ? "sel" : ""}`} onClick={() => setSel(x.id)}><span className="score">{x.responseCount}</span><span className="grow"><b>{x.title}</b><span className="muted small">{x.ward} · {x.status} · {ago(x.createdAt)}</span></span></button>)}
+      {list.length > 0 && <h4 className="listhead">Campaigns <span>{list.filter((x) => x.status === "live").length} live · {list.reduce((a, x) => a + x.responseCount, 0)} voices</span></h4>}
+      {list.map((x) => <button key={x.id} className={`card issue crow ${sel === x.id ? "sel" : ""}`} onClick={() => setSel(x.id)}><span className="cvoices"><b>{x.responseCount}</b><small>{x.responseCount === 1 ? "voice" : "voices"}</small></span><span className="grow"><b>{x.title}</b><span className="muted small"><Glyph name="pin" />{x.ward} · {ago(x.createdAt)}</span><span className="htrack"><i style={{ width: `${(x.responseCount / Math.max(1, ...list.map((y) => y.responseCount))) * 100}%` }} /></span></span><span className={`live ${x.status}`}>{x.status === "live" ? "Live" : "Closed"}</span></button>)}
     </div>
     {c ? <aside className="card detail">
-      <div className="between"><h3>{c.title}</h3><span className="state">{c.status}</span></div>
-      {(["en", "hi", "bn"] as const).map((l) => <div key={l} className="row"><button className="chip" onClick={() => playFrom(`/api/campaigns/${c.id}/speech?lang=${l}`).catch((e) => setErr(e.message))}>▶ {l}</button><span>{c.questions[l]}</span></div>)}
+      <div className="between"><h3>{c.title}</h3><span className={`live ${c.status}`}>{c.status === "live" ? "Live" : "Closed"}</span></div>
+      <p className="muted small">The question citizens hear, in three languages</p>
+      <div className="qlist">{(["en", "hi", "bn"] as const).map((l) => <div key={l}><button className="chip" aria-label={`Play the question in ${LANG[l]}`} onClick={() => playFrom(`/api/campaigns/${c.id}/speech?lang=${l}`).catch((e) => setErr(e.message))}><Glyph name="volume" />{LANG[l]}</button><span lang={l}>{c.questions[l]}</span></div>)}</div>
       <div className="row"><button className="btn primary" disabled={busy === "syn" || !c.responseCount} onClick={() => post("syn", `/api/campaigns/${c.id}`, { action: "synthesise" })}>{busy === "syn" ? "Clustering…" : `Find themes in ${c.responseCount} voices`}</button>{c.status === "live" && <button className="btn" onClick={() => post("close", `/api/campaigns/${c.id}`, { action: "close" })}>Close</button>}</div>
       {s && <>
-        <div className="update"><p>{s.briefing}</p><button className="chip" onClick={() => playFrom(`/api/campaigns/${c.id}/speech?briefing=1&v=${encodeURIComponent(s.at)}`).catch((e) => setErr(e.message))}>▶ Hear the briefing</button></div>
-        <div className="pills">{Object.entries(s.stance).map(([k, v]) => <span key={k}>{k}: {v as number}</span>)}{Object.entries(s.languages).map(([k, v]) => <span key={k}>{k}: {v as number}</span>)}</div>
-        {s.themes.map((th: any, i: number) => <div key={i} className="theme"><div className="between"><b>{i + 1}. {th.name}</b><span>{th.count} · {th.share}%</span></div><div className="meter"><i style={{ width: `${th.share}%` }} /></div><p className="muted small">“{th.example}” · {th.sentiment}</p><p className="small">→ {th.recommendedAction}</p></div>)}
+        <div className="brief"><span className="btag"><Glyph name="spark" />Briefing for the commissioner</span><p>{s.briefing}</p><button className="chip" onClick={() => playFrom(`/api/campaigns/${c.id}/speech?briefing=1&v=${encodeURIComponent(s.at)}`).catch((e) => setErr(e.message))}><Glyph name="volume" />Hear the briefing</button></div>
+        <div className="shares"><Share title="Where people stand" rows={Object.entries(s.stance) as [string, number][]} tone={STANCE} /><Share title="Languages spoken" rows={Object.entries(s.languages) as [string, number][]} /></div>
+        <h4 className="listhead">What people said <span>{s.themes.length} themes</span></h4>
+        {s.themes.map((th: any, i: number) => <div key={i} className="theme2"><span className="tno">{i + 1}</span><div className="grow"><div className="between"><b>{th.name}</b><span className="tshare"><b>{th.share}%</b> · {th.count} {th.count === 1 ? "voice" : "voices"}</span></div><div className="meter"><i style={{ width: `${th.share}%` }} /></div><blockquote>“{th.example}”<small>{th.sentiment}</small></blockquote><p className="act"><Glyph name="route" /><span><b>Suggested action</b>{th.recommendedAction}</span></p></div></div>)}
         <p className="muted small">Counts come from embedding clusters over {s.responses} voices; names and actions are written by Gemini.</p>
       </>}
-      <details><summary>Latest voices ({det.responses.length})</summary>{det.responses.map((r: any) => <p key={r.id} className="small"><b>{r.language} · {r.stance}</b> {r.transcript}{r.synthetic && <span className="muted"> (synthetic)</span>}</p>)}</details>
+      <details><summary>Latest voices ({det.responses.length})</summary>{det.responses.map((r: any) => <div key={r.id} className="vrow"><span className="vtags"><em>{LANG[r.language] || r.language}</em><em className={`st ${r.stance}`}>{r.stance}</em>{r.synthetic && <em className="syn">synthetic</em>}</span><p lang={r.language}>{r.transcript}</p></div>)}</details>
     </aside> : <p className="muted">Select or launch a campaign.</p>}
   </div>);
 }

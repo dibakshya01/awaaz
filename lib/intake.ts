@@ -1,9 +1,10 @@
 /** The hero pipeline: screen, understand, redact, ticket, route. One audio hop to Gemini. */
 import { draftCallback, routeTicket } from "./agents";
 import { recordCall } from "./gemini";
+import { logEvent } from "./log";
 import { sendCallback, saveContact } from "./notify";
 import { clusterFrequency, clusterKey, priorityScore } from "./priority";
-import { redact, screen } from "./safety";
+import { redact, screen, screeningDown, SCREENING_DOWN_MESSAGE } from "./safety";
 import { clusterTickets, db, HttpError, mutateTicket, newId, putMedia, ticketsChanged } from "./store";
 import { DEFAULT_DEPARTMENT, WARDS } from "./taxonomy";
 import { understand } from "./understand";
@@ -21,6 +22,8 @@ export interface IntakeInput {
   geo?: { lat: number; lng: number };
   audio?: { data: Buffer; mime: string };
   image?: { data: Buffer; mime: string };
+  /** The reporter agreed to show the photo on the public feed. */
+  sharePhoto?: boolean;
   channel: Ticket["channel"];
   synthetic?: boolean;
   skipRouting?: boolean;
@@ -38,8 +41,8 @@ export class Need extends HttpError {
 }
 
 /** Once the ticket is saved, a later failure must not tell the citizen to start again (and file it twice). */
-async function after(step: string, f: () => Promise<void>) {
-  try { await f(); } catch (e) { console.error(`intake_${step}_failed`, (e as Error).message); }
+async function after(requestId: string, step: string, f: () => Promise<void>) {
+  try { await f(); } catch (e) { logEvent("ERROR", `intake_${step}_failed`, { requestId, error: (e as Error).message.slice(0, 500) }); }
 }
 const ext = (mime: string) => mime.split("/")[1]?.split(";")[0] || "bin";
 
@@ -52,6 +55,7 @@ export async function intake(input: IntakeInput, emit: (e: IntakeEvent) => void 
 
   const noteScreen = await screen(input.note || "");
   if (noteScreen.status === "blocked") throw new HttpError(422, "That text looks like an attempt to instruct the system, so it was not processed.");
+  if (screeningDown(noteScreen)) throw new HttpError(503, SCREENING_DOWN_MESSAGE);
 
   const u = await understand({ audio: input.audio, image: input.image, note: input.note, languageHint: input.languageHint });
   const c = u.classification;
@@ -65,6 +69,7 @@ export async function intake(input: IntakeInput, emit: (e: IntakeEvent) => void 
   const metric = (ticketId?: string) => recordCall({ requestId, ticketId, step: "understand", location: u.location, usage: u.usage, llmMs: u.llmMs, e2eMs: understoodMs, ttftMs: u.ttftMs, classifiedMs: u.classifiedMs, armorMs, dlpMs: red.ms, synthetic: input.synthetic });
 
   if (blocked) { await metric(); throw new HttpError(422, "The recording contains instructions aimed at the system, so no ticket was created."); }
+  if (screeningDown(spokenScreen)) { await metric(); throw new HttpError(503, SCREENING_DOWN_MESSAGE); }
   const heard = transcript || note || summary;
   if (c.intent === "question" && !c.isCivicIssue && !c.hazard) { await metric(); throw new Need("question", heard, "That sounds like a question. Ask it in a live call."); }
   if (!c.isCivicIssue) { await metric(); throw new Need("details", heard, "We could not hear a civic issue in that. Please describe the problem again."); }
@@ -89,7 +94,7 @@ export async function intake(input: IntakeInput, emit: (e: IntakeEvent) => void 
     severity: input.severity, modelSeverity: c.modelSeverity, summary, citizenSummary, transcript, language: c.language, sentiment: c.sentiment,
     photoObservation, hazard: c.hazard, status: "New", department: "", routingReason: "", emergency: false, slaHours: 0, slaDueAt: "",
     createdAt: now, updatedAt: now, lifecycle: [{ state: "New", at: now, by: "citizen" }], agentTrace: [], updates: [], supporters: [], collaborators: [],
-    hasPhoto: !!input.image, hasAudio: !!input.audio, media, redactions: red.count, hasContact: !!input.email, seed: false, synthetic: input.synthetic, channel: input.channel,
+    hasPhoto: !!input.image, hasAudio: !!input.audio, media, publicPhoto: !!(input.sharePhoto && media.image && c.photoMatchesReport === "yes"), redactions: red.count, hasContact: !!input.email, seed: false, synthetic: input.synthetic, channel: input.channel,
   };
   const batch = db().batch();
   batch.set(db().collection("grievances").doc(grievanceId), {
@@ -101,16 +106,16 @@ export async function intake(input: IntakeInput, emit: (e: IntakeEvent) => void 
   batch.set(db().collection("tickets").doc(ticketId), ticket);
   await batch.commit();
   ticketsChanged();
-  await after("contact", async () => { if (input.email) await saveContact(ticketId, input.email, input.reviewer); });
-  await after("metric", async () => { await metric(ticketId); });
+  await after(requestId, "contact", async () => { if (input.email) await saveContact(ticketId, input.email, input.reviewer); });
+  await after(requestId, "metric", async () => { await metric(ticketId); });
 
   let frequency = 1;
-  await after("frequency", async () => { frequency = clusterFrequency(await clusterTickets(key)).get(key) || 1; });
+  await after(requestId, "frequency", async () => { frequency = clusterFrequency(await clusterTickets(key)).get(key) || 1; });
   const score = priorityScore(input.severity, frequency);
   emit({ event: "ticket", ticketId, grievanceId, priorityScore: score, frequency });
 
   let acknowledgement = citizenSummary;
-  if (!input.skipRouting) await after("routing", async () => {
+  if (!input.skipRouting) await after(requestId, "routing", async () => {
     const r = await routeTicket(ticket, requestId, (step) => emit({ event: "agent", step }));
     const routedAt = new Date().toISOString();
     ticket = await mutateTicket(ticketId, (t) => ({

@@ -2,22 +2,26 @@
 import { useEffect, useRef, useState } from "react";
 import { hushAudio, openMic, unlockAudio, wavBlob } from "@/lib/client";
 import { t } from "@/lib/i18n";
+import { Spark } from "./Logo";
 import { useLang } from "./Shell";
+import VoiceWave, { type WaveTone } from "./VoiceWave";
 
 const MIC = "M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.9V20H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-2.6a6 6 0 0 0 5-5.9Z";
+const STEPS = ["Listening", "Understanding", "Routing", "Speaking back"];
 const PAUSE_MS = 2200, NOTHING_MS = 9000;
 const COPY = { en: ["Listening", "Stops by itself when you pause", "Stop recording"], hi: ["सुन रहा हूँ", "आप रुकेंगे तो अपने आप बंद होगा", "रिकॉर्डिंग रोकें"], bn: ["শুনছি", "আপনি থামলে নিজেই বন্ধ হবে", "রেকর্ডিং থামান"] };
 
-export default function Recorder({ onAudio, onStart, onQuiet, side, max = 45 }: { onAudio: (b: Blob | null) => void; onStart?: () => void; onQuiet?: () => void; side?: React.ReactNode; max?: number }) {
+export default function Recorder({ onAudio, onStart, onQuiet, side, max = 45, stage = -1, listen = 0, reply = false }: { stage?: number; listen?: number; reply?: boolean; onAudio: (b: Blob | null) => void; onStart?: () => void; onQuiet?: () => void; side?: React.ReactNode; max?: number }) {
   const { lang } = useLang();
   const [on, setOn] = useState(false), [secs, setSecs] = useState(0), [level, setLevel] = useState(0);
   const [url, setUrl] = useState(""), [err, setErr] = useState("");
   const chunks = useRef<Int16Array[]>([]), stop = useRef<(() => void) | null>(null), timer = useRef<ReturnType<typeof setInterval>>(undefined);
+  const lv = useRef(0);
   const ear = useRef({ heard: false, loudAt: 0, from: 0, peak: 0 });
 
   const finish = () => {
     if (!stop.current) return;
-    clearInterval(timer.current); stop.current(); stop.current = null; setOn(false); setLevel(0);
+    clearInterval(timer.current); stop.current(); stop.current = null; setOn(false); setLevel(0); lv.current = 0;
     const samples = chunks.current.reduce((a, c) => a + c.length, 0);
     if (samples < 8000 || !ear.current.heard) { setErr(samples < 8000 ? "That was too short. Speak for a few seconds." : "I did not hear anything. Try again, a little closer."); onAudio(null); onQuiet?.(); return; }
     const blob = wavBlob(chunks.current); setUrl(URL.createObjectURL(blob)); onAudio(blob);
@@ -31,7 +35,7 @@ export default function Recorder({ onAudio, onStart, onQuiet, side, max = 45 }: 
     ear.current = { heard: false, loudAt: 0, from: 0, peak: 0 };
     try {
       const close = await openMic((pcm, l) => {
-        chunks.current.push(pcm); setLevel(l);
+        chunks.current.push(pcm); setLevel(l); lv.current = l;
         const e = ear.current, now = Date.now();
         e.from ||= now; e.peak = Math.max(e.peak * 0.995, l);
         if (l > Math.max(0.012, e.peak * 0.18)) { e.loudAt = now; if (l > 0.02) e.heard = true; }
@@ -45,28 +49,31 @@ export default function Recorder({ onAudio, onStart, onQuiet, side, max = 45 }: 
     finally { starting.current = false; }
   };
   useEffect(() => { gone.current = false; return () => { gone.current = true; clearInterval(timer.current); stop.current?.(); }; }, []);
+  /* The page asks for the microphone itself when Asha has just asked a question. */
+  const asked = useRef(listen);
+  useEffect(() => { if (listen !== asked.current) { asked.current = listen; start(); } }, [listen]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!on) return; const key = (e: KeyboardEvent) => e.key === "Escape" && end.current(); window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key); }, [on]);
 
+  const cur = on ? 0 : stage, clock = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
+  const tone: WaveTone = on ? "listen" : stage === 1 || stage === 2 ? "think" : "idle";
   return (
-    <div className="rec">
+    <div className={`rec vstage ${on ? "listening" : tone === "think" ? "thinking" : url ? "heard" : "idle"}`}>
+      <VoiceWave tone={tone} level={() => Math.min(1, lv.current * 9)} />
+      <div className="vs-top">
+        <span className="vs-state" role="status">{stage === 1 || stage === 2 ? <Spark className="spin" /> : <i />}{on ? `${COPY[lang][0]} · ${clock}` : stage === 1 ? "Understanding" : stage === 2 ? "Routing" : stage >= 4 ? "Sent" : reply ? "Asha is waiting for your answer" : url ? "Recorded" : "Ready"}</span>
+        <span className="vs-note">{on ? COPY[lang][1] : `Up to ${max} seconds · 5 languages`}</span>
+      </div>
       <div className="recrow">
         <div className="reccol">
-          <button type="button" className="mic" onClick={start} aria-label={t("tapSpeak", lang)}><svg viewBox="0 0 24 24"><path d={MIC} /></svg></button>
-          <span className="reclabel">{url ? t("again", lang) : t("tapSpeak", lang)}</span>
+          {on ? <button type="button" className="mic live" onClick={finish} aria-label={COPY[lang][2]} style={{ ["--lv" as string]: Math.min(1, level * 9) }}><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" /></svg></button>
+            : <button type="button" className="mic" onClick={start} aria-label={t("tapSpeak", lang)}><svg viewBox="0 0 24 24"><path d={MIC} /></svg></button>}
+          <span className="reclabel">{on ? COPY[lang][2] : reply ? "Answer by voice" : url ? t("again", lang) : t("tapSpeak", lang)}</span>
         </div>
         {side}
       </div>
-      {url && <audio controls src={url} />}
+      <ol className="vsteps" aria-label="What happens to your voice">{STEPS.map((s, i) => <li key={s} className={i === cur ? "on" : i < cur || (cur < 0 && !!url && i === 0) ? "done" : ""}>{s}</li>)}</ol>
+      {url && !on && <audio controls src={url} aria-label="Your recording" />}
       {err && <p className="err">{err}</p>}
-      {on && <div className="recsheet" role="dialog" aria-modal="true" aria-label={COPY[lang][0]}>
-        <div className="recbox">
-          <div className="orb" style={{ ["--lv" as string]: Math.min(1, level * 9) }}><i /><i /><svg viewBox="0 0 24 24"><path d={MIC} /></svg></div>
-          <b>{COPY[lang][0]} · {secs}s</b>
-          <div className="recbars" aria-hidden="true">{Array.from({ length: 21 }, (_, i) => <i key={i} style={{ transform: `scaleY(${0.12 + Math.min(1, level * 10) * Math.abs(Math.sin(i * 1.3 + secs))})` }} />)}</div>
-          <p className="muted small">{COPY[lang][1]}</p>
-          <button type="button" className="btn stopbtn" onClick={finish} autoFocus><span className="sq" />{COPY[lang][2]}</button>
-        </div>
-      </div>}
     </div>
   );
 }
