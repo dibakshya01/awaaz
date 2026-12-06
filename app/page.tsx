@@ -30,11 +30,10 @@ export default function Home() {
     <section className="hero2">
       <div className="hero-copy">
         <Lockup />
-        <p className="eyebrow">Voice-first grievance resolution for cities and the people in them</p>
         <h1>{t("heroTitle", lang)}</h1>
         <p className="lede">{t("heroSub", lang)}</p>
         <div className="row"><Link className="btn primary lg pulsebtn" href="/citizen"><MicIcon />{t("report", lang)}, no login</Link><Link className="btn lg" href="/login">Log in</Link></div>
-        <ul className="hfeat"><li><i><Glyph name="speech" /></i><p><b>Five languages</b><span>English, हिन्दी, বাংলা, தமிழ், मराठी</span></p></li><li><i><Glyph name="spark" /></i><p><b>One pass</b><span>Understood and routed together</span></p></li><li><i><Glyph name="shield" /></i><p><b>Proof of closure</b><span>Checked against a photo</span></p></li></ul>
+        <ul className="hfacts"><li><Glyph name="speech" />5 languages</li><li><Glyph name="spark" />Routed in one pass</li><li><Glyph name="shield" />Closure checked by photo</li></ul>
       </div>
       <VoiceConsole />
       <ScrollCue />

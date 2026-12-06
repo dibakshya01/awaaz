@@ -45,7 +45,7 @@ export default function Logo({ size = 32, live }: { size?: number; live?: boolea
 }
 
 /** Name, mark and the model behind it, as one piece. */
-export function Lockup({ size = 92 }: { size?: number }) {
+export function Lockup({ size = 52 }: { size?: number }) {
   return (<div className="lockup">
     <Logo size={size} live />
     <div><b>Awaaz</b><span className="pgem"><Spark /><span>Powered by <b>Google Gemini</b></span></span></div>
