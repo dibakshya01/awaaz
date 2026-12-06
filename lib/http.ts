@@ -1,3 +1,4 @@
+import { logEvent, newRef } from "./log";
 import { HttpError } from "./store";
 
 export const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
@@ -5,8 +6,9 @@ export const json = (data: unknown, status = 200, headers: Record<string, string
 
 export function fail(e: unknown) {
   if (e instanceof HttpError) return json({ error: e.message }, e.status);
-  console.error("unhandled", e);
-  return json({ error: "Something went wrong. Please try again." }, 500);
+  const ref = newRef(), err = e as Error;
+  logEvent("ERROR", "unhandled", { ref, error: String(err?.message || e).slice(0, 500), stack: String(err?.stack || "").slice(0, 2000) });
+  return json({ error: "Something went wrong. Please try again.", ref }, 500, { "x-error-ref": ref });
 }
 
 /** Rejects cross-site state changes made with the officer cookie. */

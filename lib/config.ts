@@ -12,6 +12,8 @@ export const config = {
   mediaBucket: process.env.MEDIA_BUCKET || "",
   armorTemplate: process.env.MODEL_ARMOR_TEMPLATE || "",
   armorLocation: process.env.MODEL_ARMOR_LOCATION || "asia-south1",
+  /** Escape hatch: let reports through unscreened when Model Armor cannot answer. Off by default. */
+  armorFailOpen: process.env.MODEL_ARMOR_FAIL_OPEN === "true",
   dlpLocation: process.env.DLP_LOCATION || "asia-south1",
   officerPasscode: (process.env.OFFICER_PASSCODE || "").trim(),
   sessionSecret: process.env.SESSION_SECRET || "",

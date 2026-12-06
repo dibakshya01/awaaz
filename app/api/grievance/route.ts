@@ -42,7 +42,7 @@ export async function POST(req: Request) {
           });
         } catch (e) {
           if (e instanceof Need) { await refund(req, "report"); send({ event: "needs", need: e.need, heard: e.heard, message: e.message }); }
-          else { console.error("intake_failed", (e as Error).message); send({ event: "error", message: e instanceof HttpError ? e.message : "We could not process that. Please try again." }); }
+          else { if (e instanceof HttpError && e.status === 503) await refund(req, "report").catch(() => {}); console.error("intake_failed", (e as Error).message); send({ event: "error", message: e instanceof HttpError ? e.message : "We could not process that. Please try again." }); }
         }
         if (open) ctrl.close();
       },

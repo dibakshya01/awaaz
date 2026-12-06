@@ -43,7 +43,7 @@ export async function screen(text: string, publicContent = false): Promise<Scree
   if (!text.trim()) return { status: "skipped", ms: null };
   if (!config.armorTemplate) return { status: "unavailable", ms: null };
   const started = Date.now();
-  try {
+  for (let attempt = 1; ; attempt++) try {
     const res = await gcpPost<{ sanitizationResult?: { filterMatchState?: string; filterResults?: Record<string, { piAndJailbreakFilterResult?: { matchState?: string } }> } }>(
       `https://modelarmor.${config.armorLocation}.rep.googleapis.com/v1/projects/${config.project}/locations/${config.armorLocation}/templates/${config.armorTemplate}:sanitizeUserPrompt`,
       { userPromptData: { text } },
@@ -53,7 +53,12 @@ export async function screen(text: string, publicContent = false): Promise<Scree
     const any = publicContent && res.sanitizationResult?.filterMatchState === "MATCH_FOUND";
     return { status: pi === "MATCH_FOUND" || any ? "blocked" : "clean", ms: Date.now() - started };
   } catch (e) {
-    console.error("model_armor_failed", (e as Error).message);
-    return { status: "unavailable", ms: Date.now() - started };
+    console.error("model_armor_failed", attempt, (e as Error).message);
+    if (attempt >= 2) return { status: "unavailable", ms: Date.now() - started };
+    await new Promise((r) => setTimeout(r, 250)); // one more try before giving up
   }
 }
+
+/** Screening is switched on but could not answer. Inbound reports are held then, unless MODEL_ARMOR_FAIL_OPEN=true. */
+export const screeningDown = (r: ScreenResult) => r.status === "unavailable" && !!config.armorTemplate && !config.armorFailOpen;
+export const SCREENING_DOWN_MESSAGE = "Reports are paused for a moment while a safety check recovers. Nothing was filed. Please try again.";
