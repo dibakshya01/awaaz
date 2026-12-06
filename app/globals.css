@@ -1178,3 +1178,10 @@ footer nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;margi
 @media(max-width:1000px){.hfacts{justify-content:center}}
 @media(max-width:560px){.lockup .amark{width:44px}.lockup>div{gap:8px}.lockup>div>b{font-size:20px}}
 .hero-copy .lede{max-width:46ch}
+
+/* More below: a thin line with a coloured bead running down it. No words. */
+.cue2{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:44px;height:56px;border:0;background:none;cursor:pointer;display:grid;place-items:center;transition:opacity .3s}.cue2.gone{opacity:0;pointer-events:none}
+.cue2 i{position:relative;display:block;width:2px;height:44px;border-radius:2px;background:var(--line);overflow:hidden}
+.cue2 i::after{content:"";position:absolute;left:0;top:-16px;width:2px;height:16px;border-radius:2px;background:linear-gradient(#F23B30,#FFC81A,#1DBE55,#2B7BFF);animation:cuedrop 2s cubic-bezier(.6,0,.3,1) infinite}
+@keyframes cuedrop{0%{top:-16px}70%,100%{top:44px}}
+@media(max-width:1000px){.cue2{display:none}}
