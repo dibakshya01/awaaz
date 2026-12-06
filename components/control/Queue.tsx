@@ -32,6 +32,7 @@ export default function Queue({ d, reload }: { d: any; reload: () => void }) {
     <div>
       <div className="card matrix"><b>Priority matrix · severity × frequency</b><span className="muted small"> one bubble per issue cluster</span>
         <svg viewBox="0 0 420 220">
+          <rect className="zone" x="222" y="14" width="190" height="100" rx="10" /><text className="zl" x="404" y="30" textAnchor="end">act first</text><text x="6" y="12">severity</text>
           {[1, 2, 3, 4, 5].map((s) => <g key={s}><line x1="30" x2="410" y1={196 - (s - 1) * 42} y2={196 - (s - 1) * 42} /><text x="12" y={200 - (s - 1) * 42}>{s}</text></g>)}
           {bubbles.map((b: any) => <circle key={b.top.id} cx={48 + (Math.sqrt(b.top.frequency - 1) / Math.sqrt(maxF - 1)) * 330} cy={196 - (b.severity - 1) * 42} r={Math.min(17, 3.5 + Math.sqrt(b.top.frequency) * 1.4)} className={`s${Math.round(b.severity)} ${t?.clusterKey === b.top.clusterKey ? "sel" : ""}`} onClick={() => setSel(b.top.id)}><title>{label(b.top.subCategory)} · {b.top.ward}: {b.top.frequency} voice(s), average severity {b.severity.toFixed(1)}, top score {b.top.priorityScore}</title></circle>)}
           <text x="320" y="217">frequency →</text>
@@ -57,6 +58,14 @@ function Loader({ id, version, reload }: { id: string; version: string; reload: 
   return <Detail t={t} reload={() => { setN((v) => v + 1); reload(); }} />;
 }
 
+const FLOW = ["New", "Routed", "InProgress", "Resolved", "Closed"];
+/** How long is left before the deadline, for tickets that are still open. */
+function due(t: any) {
+  if (!t.slaDueAt || ["Resolved", "Closed"].includes(t.status)) return null;
+  const h = Math.round((Date.parse(t.slaDueAt) - Date.now()) / 3600_000);
+  return <span className={`duepill ${h < 0 ? "late" : h < 12 ? "soon" : ""}`}>{h < 0 ? `overdue by ${-h} h` : `${h} h left`}</span>;
+}
+
 function Detail({ t, reload }: { t: any; reload: () => void }) {
   const [note, setNote] = useState(""), [after, setAfter] = useState<Blob | null>(null), [busy, setBusy] = useState(false), [msg, setMsg] = useState(""), [blocked, setBlocked] = useState<any>(null);
   const sample = async (which: string) => { try { setBlocked(null); setAfter(await (await fetch(`/samples/pothole-${which}.jpg`)).blob()); } catch { setMsg("Could not load the sample photo"); } };
@@ -71,10 +80,11 @@ function Detail({ t, reload }: { t: any; reload: () => void }) {
   };
   return (<aside className="card detail">
     <div className="between"><h3>{t.id}</h3><span className={`state ${t.status}`}>{STATE_LABEL[t.status as keyof typeof STATE_LABEL]}</span></div>
+    <ol className="stepper" aria-label="Ticket progress">{FLOW.map((st, i) => <li key={st} className={i < FLOW.indexOf(t.status) ? "done" : i === FLOW.indexOf(t.status) ? "on" : ""}><i />{STATE_LABEL[st as keyof typeof STATE_LABEL]}</li>)}</ol>
     <div className="reporter"><Citizen id={t.id} size={46} /><p className="big">{t.summary}</p></div>
     {t.transcript && <blockquote>{t.transcript}</blockquote>}
     <div className="pills"><span>severity {t.severity} (model {t.modelSeverity})</span><span>{t.frequency || 0} voice(s)</span><span>{t.sentiment}</span><span>{t.language}</span>{t.emergency && <span className="bad">emergency</span>}{t.objections > 0 && <span className="bad">resident objected</span>}{t.redactions > 0 && <span>{t.redactions} redacted</span>}</div>
-    <p><b>{t.department}</b>{t.collaborators?.length > 0 && ` + ${t.collaborators.join(", ")}`} · due {t.slaDueAt?.slice(0, 16).replace("T", " ")} UTC<br /><span className="muted small">{t.routingReason}</span></p>
+    <p><b>{t.department}</b>{t.collaborators?.length > 0 && ` + ${t.collaborators.join(", ")}`} · due {t.slaDueAt?.slice(0, 16).replace("T", " ")} UTC {due(t)}<br /><span className="muted small">{t.routingReason}</span></p>
     <div className="photos">{t.hasStoredPhoto && <figure><img src={`/api/ticket/${t.id}/media?kind=image`} alt="Citizen photo" /><figcaption>before</figcaption></figure>}{t.hasAfterPhoto && <figure><img src={`/api/ticket/${t.id}/media?kind=after`} alt="Resolution photo" /><figcaption>after</figcaption></figure>}</div>
     <details className="where"><summary><Glyph name="pin" /> {t.geo ? "Reported location" : `Ward area: ${t.ward}`}</summary><iframe title="Ticket location map" src={mapEmbed(mapQuery(t.geo, t.ward), t.geo ? 16 : 13)} loading="lazy" /><a className="small" href={mapLink(mapQuery(t.geo, t.ward))} target="_blank" rel="noopener">Open in Google Maps ↗</a></details>
     {t.verification && <p className={`verdict ${t.verification.verdict}`}>Photo check: {t.verification.verdict.replace("_", " ")} · {t.verification.reason}{t.verification.officerOverride && " (officer override)"}</p>}

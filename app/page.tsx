@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import Coverage from "@/components/marketing/Coverage";
-import HeroDemo from "@/components/marketing/HeroDemo";
+import VoiceConsole from "@/components/marketing/VoiceConsole";
 import { Count, Reveal, ScrollCue, Voices } from "@/components/marketing/Motion";
 import Glyph, { type GlyphName } from "@/components/Glyph";
 import { ArrowIcon, MicIcon } from "@/components/Icons";
@@ -39,9 +39,9 @@ export default function Home() {
         <h1>{t("heroTitle", lang)}</h1>
         <p className="lede">{t("heroSub", lang)}</p>
         <div className="row"><Link className="btn primary lg pulsebtn" href="/citizen"><MicIcon />{t("report", lang)}, no login</Link><Link className="btn lg" href="/login">Log in</Link></div>
-        <p className="muted small">English · हिन्दी · বাংলা · also understands Tamil and Marathi</p>
+        <ul className="caps"><li><Glyph name="speech" />English, हिन्दी, বাংলা, தமிழ், मराठी</li><li><Glyph name="spark" />Understood and routed in one pass</li><li><Glyph name="shield" />Closure checked against a photo</li></ul>
       </div>
-      <HeroDemo />
+      <VoiceConsole />
       <ScrollCue />
     </section>
     <span id="more" className="anchor" />
