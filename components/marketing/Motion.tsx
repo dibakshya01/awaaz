@@ -94,11 +94,23 @@ export function Reveal() {
     let io: IntersectionObserver | undefined;
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
       io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io!.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
-      for (const el of els) if (el.getBoundingClientRect().top > innerHeight * 0.9) { el.classList.add("pre"); io.observe(el); }
+      for (const el of els) if (el.getBoundingClientRect().top > innerHeight * 0.9) { [...el.children].forEach((c, k) => (c as HTMLElement).style.setProperty("--k", String(Math.min(k, 6)))); el.classList.add("pre"); io.observe(el); }
     }
-    const f = () => setP(scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight));
+    // A gentle drift on the first screen, and the header link of the section you are in lights up.
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, hero = document.querySelector<HTMLElement>(".landing .hero2");
+    const links = [...document.querySelectorAll<HTMLAnchorElement>("header.top nav a[href^='/#']")];
+    const marks = links.map((a) => document.getElementById(a.getAttribute("href")!.slice(2)));
+    let raf = 0;
+    const f = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        setP(scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight));
+        if (hero && !calm) hero.style.setProperty("--drift", `${Math.min(60, scrollY * 0.07).toFixed(1)}px`);
+        links.forEach((a, i) => { const m = marks[i]; const on = !!m && m.getBoundingClientRect().top < innerHeight * 0.45 && m.getBoundingClientRect().bottom > innerHeight * 0.3; a.classList.toggle("here", on); });
+      });
+    };
     f(); addEventListener("scroll", f, { passive: true });
-    return () => { io?.disconnect(); removeEventListener("scroll", f); };
+    return () => { io?.disconnect(); cancelAnimationFrame(raf); removeEventListener("scroll", f); };
   }, []);
   return <div className="progressline" style={{ transform: `scaleX(${p})` }} aria-hidden="true" />;
 }

@@ -1328,3 +1328,27 @@ footer nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;margi
 .mic.ptt.nudge{animation:gnudge 1.4s ease-in-out infinite}
 @keyframes gnudge{50%{transform:scale(1.07)}}
 @media(prefers-reduced-motion:reduce){.mic.ptt.nudge,.fgd .fg-rec.on i{animation:none}}
+
+/* Smoothness: one crossfade between pages, a thin line while the next page arrives, softer tabs, calm loading */
+@media(prefers-reduced-motion:no-preference){
+  ::view-transition-old(root){animation:vt-out .16s ease both}
+  ::view-transition-new(root){animation:vt-in .3s cubic-bezier(.2,.8,.2,1) both}
+  ::view-transition-group(topbar),::view-transition-group(fg-guide){animation-duration:0s}
+  header.top{view-transition-name:topbar}.fgd{view-transition-name:fg-guide}
+  @keyframes vt-out{to{opacity:0;transform:translateY(-6px)}}@keyframes vt-in{from{opacity:0;transform:translateY(12px)}}
+  @supports not (view-transition-name:none){main>*{animation:enter .32s var(--enter) both}}
+  .tabpane{animation:enter .28s var(--enter) both}
+  .landing>.pre>*{opacity:0;transform:translateY(16px)}
+  .landing>.pre.in>*{opacity:1;transform:none;transition:opacity .7s var(--enter),transform .7s var(--enter);transition-delay:calc(var(--k,0)*80ms)}
+  .landing .hero2 .vc,.landing .hero2 .vconsole{transform:translateY(var(--drift,0px));will-change:transform}
+  .btn,.chip,.fg-btn,.whocard,.htile,.htile *{transition-property:transform,box-shadow,background-color,border-color,color,opacity;transition-duration:.18s}
+  .btn:active,.chip:active,.fg-btn:active,.whocard:active,.htile:active{transform:scale(.97)}
+  .card.tile:hover,.htile:hover,.whocard:hover{transform:translateY(-3px)}
+  html{scroll-padding-top:84px}
+}
+.navline{position:fixed;left:0;top:0;height:3px;width:100%;z-index:2147483002;background:linear-gradient(90deg,var(--action),#8a3ffc);transform:scaleX(0);transform-origin:left;opacity:0;pointer-events:none}
+.navline.on{opacity:1;transform:scaleX(.82);transition:transform 6s cubic-bezier(.1,.7,.2,1),opacity .2s}
+header.top nav a{position:relative}header.top nav a.here{color:var(--action)}header.top nav a.here::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:2px;border-radius:2px;background:var(--action)}
+.skel{height:150px;border-radius:20px;margin:8px 0;background:linear-gradient(100deg,var(--bg-alt) 30%,var(--surface) 50%,var(--bg-alt) 70%);background-size:220% 100%;animation:shimmer 1.3s linear infinite;border:1px solid var(--line-2)}
+@keyframes shimmer{to{background-position:-220% 0}}
+@media(prefers-reduced-motion:reduce){.skel{animation:none}.navline{display:none}}

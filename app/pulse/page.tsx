@@ -38,9 +38,9 @@ export default function Pulse() {
     <div className="between"><h2>{t("pulse", lang)}</h2><div className="row"><div className="seg" role="group" aria-label="How to look at the issues"><button type="button" aria-pressed={view === "list"} onClick={() => pick("list")}><Glyph name="chart" />Overview</button><button type="button" aria-pressed={view === "feed"} onClick={() => pick("feed")}><Glyph name="reel" />Feed</button></div><select aria-label="Show issues for one ward" value={ward} onChange={(e) => setWard(e.target.value)}><option value="">All wards</option>{WARDS.map((w) => <option key={w}>{w}</option>)}</select></div></div>
     {err && <p className="err" role="alert">{err}</p>}
     {note && <p className="okline" role="status">{note}</p>}
-    {view === "feed" ? (!d ? <p className="muted">Loading…</p> : <Feed items={d.top} start={d.linked || issue} onSupport={(id) => act(`/api/ticket/${id}/support`)} />) : <>
+    {view === "feed" ? (!d ? <div className="skel" role="status" aria-label="Loading" /> : <Feed items={d.top} start={d.linked || issue} onSupport={(id) => act(`/api/ticket/${id}/support`)} />) : <>
     <AgentCard who="pulse">Ask what your ward is saying, or tap “Me too” below: every one counts another person and lifts the issue.</AgentCard>
-    {!d ? <p className="muted">Loading…</p> : <>
+    {!d ? <div className="skel" role="status" aria-label="Loading" /> : <>
       <div className="stats"><div className="card kpi"><i className="kico"><Glyph name="speech" /></i><b>{d.totals.total}</b><span>Voices heard</span></div><div className="card kpi"><i className="kico"><Glyph name="inbox" /></i><b>{d.totals.open}</b><span>Open now</span></div><div className="card kpi"><i className="kico"><Glyph name="check" /></i><b>{d.totals.resolved}</b><span>Closed</span></div></div>
       {d.breakdown && d.totals.open > 0 && <div className="card pwhere">
         <div><h4>Where people are speaking up</h4><p className="muted small">Open reports by ward. Tap a ward to see only its issues.</p><Bars rows={d.breakdown.wards} pick={setWard} active={ward} /></div>

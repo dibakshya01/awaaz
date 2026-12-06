@@ -27,7 +27,7 @@ export default function Campaigns() {
     <h2 className="hgem">{t("campaigns", lang)}<PoweredBy small /></h2>
     <AgentCard who="asks">Pick a question below and answer in your own words, or let me read them to you. The city sees themes, not your name.</AgentCard>
     {err && <p className="err">{err}</p>}
-    {!list ? <p className="muted">Loading…</p> : !list.length && <p className="muted">No questions right now.</p>}
+    {!list ? <div className="skel" role="status" aria-label="Loading" /> : !list.length && <p className="muted">No questions right now.</p>}
     <div className="asks">{list?.map((c, i) => <div key={c.id} className={`card ask ${open === c.id ? "open" : ""}`} style={{ ["--i" as string]: i }}>
       <span className="askicon" aria-hidden="true"><Glyph name={ICONS.find(([re]) => re.test(`${c.title} ${c.questions.en}`))?.[1] ?? "speech"} /></span>
       <span className="askmeta"><b>{c.title}</b><span><Glyph name="pin" />{c.ward}</span><span><Glyph name="speech" />{c.responseCount} {c.responseCount === 1 ? "voice" : "voices"}</span></span>

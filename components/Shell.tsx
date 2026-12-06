@@ -7,6 +7,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { LANGS, t, type UiLang } from "@/lib/i18n";
 import CitizenTabs, { CITIZEN } from "./CitizenNav";
 import FloatingGuide from "./FloatingGuide";
+import SmoothNav from "./SmoothNav";
 import ThemeToggle from "./ThemeToggle";
 
 export interface User { role: "citizen" | "officer"; name: string; org: string; demo?: boolean }
@@ -75,6 +76,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       <footer><nav aria-label="About"><Link href="/">About Awaaz</Link><Link href="/#how">How it works</Link><Link href="/#coverage">Coverage</Link><Link href="/#pricing">Plans</Link><Link href="/brochure">Brochure</Link></nav><p className="fbrand"><Logo size={26} /><b>Awaaz</b><PoweredBy /></p><p>Team Zero Trust on the rocks · Pilot prototype with sample wards · Built on Google Cloud</p></footer>
       {!marketing && !city && <nav className="tabbar" aria-label="Resident sections">{[{ href: "/citizen", short: "Home", icon: HOME_ICON }, ...CITIZEN].map((c) => <Link key={c.href} href={c.href} className={path === c.href ? "on" : ""}><svg viewBox="0 0 24 24"><path d={c.icon} /></svg><span>{c.short}</span></Link>)}</nav>}
       {city && officer && <nav className="tabbar" aria-label="City sections">{CITY.map((c) => <button key={c.tab} data-tab={c.name} className={tab === c.tab ? "on" : ""} onClick={() => setTab(c.tab)}><svg viewBox="0 0 24 24"><path d={c.icon} /></svg><span>{c.short}</span></button>)}</nav>}
+      <SmoothNav />
       <FloatingGuide where={`${path}${city ? `?tab=${tab}` : ""}`} />
     </Auth.Provider></Ctx.Provider>
   );

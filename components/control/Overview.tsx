@@ -18,7 +18,7 @@ function Share({ title, note, rows, names }: { title: string; note: string; rows
 
 /** The whole city on one screen: where reports sit in the process, where they come from, and who is carrying the load. */
 export default function Overview({ d, open }: { d: any; open: (ward: string) => void }) {
-  const o = d.overview; if (!o) return <p className="muted">Loading…</p>;
+  const o = d.overview; if (!o) return <div className="skel" role="status" aria-label="Loading" />;
   const cell = new Map<string, number>(o.grid.map((g: any) => [`${g.ward}|${g.type}`, g.open])), hot = Math.max(1, ...o.grid.map((g: any) => g.open));
   const types = TYPES.filter((ty) => o.grid.some((g: any) => g.type === ty));
   const peak = Math.max(1, ...o.daily.map((x: any) => x.filed)), W = 560, H = 120, step = W / (o.daily.length - 1);
