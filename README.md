@@ -4,7 +4,7 @@ Voice-first municipal grievance resolution on Google Gemini. A citizen speaks (E
 
 Team **Zero Trust on the rocks** · Build with Google Gemini · Open Innovation: Real-World Voice AI.
 
-**Demo video:** https://youtu.be/gE8Vxz1IDeo (recorded before the latest screens)
+**Demo video:** https://youtu.be/Hl_qf4NBPG4
 
 **Live:** https://awaaz-912923310481.asia-south1.run.app · Reviewers: use the access link in the submission to open the demo Control Room.
 
