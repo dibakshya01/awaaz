@@ -82,15 +82,15 @@ export function listMetrics(limit = METRIC_ROWS): Promise<Metric[]> {
 }
 
 /** Global daily cap: a public, no-login URL must not be able to drain the credits. */
-export type Budget = "report" | "live" | "campaign" | "officer" | "speech" | "mail";
-const SHARE: Record<Budget, number> = { report: 1, live: 0.75, campaign: 1, officer: 0.5, speech: 1.5, mail: 0.1 };
+export type Budget = "report" | "live" | "campaign" | "officer" | "speech" | "mail" | "assist";
+const SHARE: Record<Budget, number> = { report: 1, live: 0.75, campaign: 1, officer: 0.5, speech: 1.5, mail: 0.1, assist: 1.5 };
 /** Returns a slot to the daily pool. */
 export async function releaseDailySlot(budget: Budget, reviewer = false) {
   const key = reviewer ? `reviewer_${budget}` : budget;
   await db().collection("counters").doc(new Date().toISOString().slice(0, 10)).set({ [key]: FieldValue.increment(-1) }, { merge: true });
 }
 /** Open-web ceilings per day, kept low and counted apart so strangers can never use up the reviewers' pool. */
-const OPEN: Record<Budget, number> = { report: 60, live: 25, campaign: 60, officer: 15, speech: 120, mail: 10 };
+const OPEN: Record<Budget, number> = { report: 150, live: 60, campaign: 150, officer: 40, speech: 300, mail: 10, assist: 400 };
 export async function takeDailySlot(budget: Budget = "report", reviewer = false): Promise<boolean> {
   const key = reviewer ? `reviewer_${budget}` : budget;
   const cap = reviewer ? config.dailyCallCap * SHARE[budget] : OPEN[budget];

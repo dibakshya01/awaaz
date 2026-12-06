@@ -18,7 +18,15 @@ const app = next({ dev, hostname: "0.0.0.0", port });
 await app.prepare();
 const handle = app.getRequestHandler();
 const upgrade = app.getUpgradeHandler();
-const server = createServer((req, res) => handle(req, res));
+// Every other address of this service (the short Cloud Run address, old test links) leads to the one public address.
+const CANON = (() => { try { return new URL(process.env.PUBLIC_URL).host; } catch { return ""; } })();
+const server = createServer((req, res) => {
+  const host = String(req.headers.host || "");
+  if (CANON && host !== CANON && host.endsWith(".run.app") && (req.method === "GET" || req.method === "HEAD")) {
+    res.writeHead(308, { location: `https://${CANON}${req.url}`, "cache-control": "public, max-age=300" }); return res.end();
+  }
+  handle(req, res);
+});
 const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
 const perIp = new Map();
 

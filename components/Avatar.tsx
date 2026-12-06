@@ -39,3 +39,8 @@ export function Citizen({ id, size = 34 }: { id: string; size?: number }) {
   const n = seed(id);
   return <span className="avatar" style={{ width: size, height: size }} aria-hidden="true"><Face n={n} shirt={SHIRT[n % SHIRT.length]} bg={`${SHIRT[(n >> 4) % SHIRT.length]}22`} /></span>;
 }
+
+/** The face of the floating guide: a drawn character with a headset, not a real person. */
+export function GuideFace({ talking }: { talking?: boolean }) {
+  return <Face n={seed("awaaz-guide")} shirt="#2450e6" bg="#e8edff" prop="headset" talking={talking} />;
+}

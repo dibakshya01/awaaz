@@ -10,6 +10,13 @@ export function imageType(b: Buffer): "image/jpeg" | "image/png" | "image/webp" 
   return null;
 }
 
+/** Sniffs the common audio containers. A claimed type alone is never enough. */
+export function audioType(b: Buffer): boolean {
+  if (b.length < 12) return false;
+  const a = (from: number, to: number) => b.toString("ascii", from, to);
+  return (a(0, 4) === "RIFF" && a(8, 12) === "WAVE") || a(0, 3) === "ID3" || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0) || a(0, 4) === "OggS" || a(0, 4) === "fLaC" || a(4, 8) === "ftyp" || (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3);
+}
+
 /** Reads at most maxBytes, whatever Content-Length says (or omits). */
 export async function readBytes(req: Request, maxBytes: number): Promise<Buffer> {
   if (Number(req.headers.get("content-length") || 0) > maxBytes) throw new HttpError(413, "Upload too large");
@@ -40,7 +47,7 @@ export async function file(form: FormData, key: string, kind: "audio" | "image")
   if (f.size > (kind === "audio" ? 5_000_000 : 6_000_000)) throw new HttpError(413, `${kind} too large`);
   const data = Buffer.from(await f.arrayBuffer());
   const claimed = f.type.split(";")[0].trim().toLowerCase();
-  const mime = kind === "image" ? imageType(data) : AUDIO.has(claimed) ? claimed : null;
+  const mime = kind === "image" ? imageType(data) : AUDIO.has(claimed) && audioType(data) ? claimed : null;
   if (!mime) throw new HttpError(415, `Unsupported ${kind} format`);
   return { data, mime };
 }

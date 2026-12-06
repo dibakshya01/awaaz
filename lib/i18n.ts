@@ -7,7 +7,7 @@ const d = {
   talk: ["Talk to Awaaz", "आवाज़ से बात करें", "আওয়াজের সঙ্গে কথা বলুন"],
   pulse: ["Ward Pulse", "वार्ड की नब्ज़", "ওয়ার্ডের খবর"],
   campaigns: ["Your city is asking", "शहर पूछ रहा है", "শহর জানতে চাইছে"],
-  tapSpeak: ["Tap and speak", "दबाइए और बोलिए", "চেপে বলুন"],
+  tapSpeak: ["Hold and speak", "दबाए रखकर बोलिए", "চেপে ধরে বলুন"],
   stop: ["Stop", "रोकें", "থামুন"],
   again: ["Record again", "फिर से रिकॉर्ड करें", "আবার রেকর্ড করুন"],
   photo: ["Add a photo", "फ़ोटो जोड़ें", "ছবি যোগ করুন"],

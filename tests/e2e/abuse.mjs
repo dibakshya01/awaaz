@@ -48,12 +48,20 @@ await expect("unknown login", 401, "/api/auth", j({ action: "login", role: "citi
 }
 await expect("garbage google credential", [400, 401], "/api/auth", j({ action: "google", role: "officer", credential: "aaa.bbb.ccc" }));
 await expect("malformed json", [400, 401], "/api/auth", j("{not json"));
-const gate = await (await fetch(BASE + "/api/auth")).json();
-if (gate.gated) {
-  await expect("demo officer without a pass", 403, "/api/auth", j({ action: "demo", role: "officer" }, me));
-  await expect("wrong access code", [401, 429], "/api/pass", j({ code: "guess" }));
-  await expect("forged pass cookie cannot open the demo", 403, "/api/auth", j({ action: "demo", role: "officer" }, { ...me, cookie: "awaaz_pass=9999999999999.forged" }));
-}
+// The demo officer is one click for everyone, by design. It can only reach the demo Control Room, and never real accounts.
+const openDemo = await expect("demo officer is open to everyone (no code)", 200, "/api/auth", j({ action: "demo", role: "officer" }, me));
+const officerCookie = (openDemo.headers.get("set-cookie") || "").split(";")[0];
+await expect("forged pass cookie changes nothing", 200, "/api/auth", j({ action: "demo", role: "officer" }, { ...me, cookie: "awaaz_pass=9999999999999.forged" }));
+await expect("demo officer session reads the queue", 200, "/api/tickets", { headers: { cookie: officerCookie, ...me } });
+await expect("officer cannot register without an activation code", 403, "/api/auth", j({ action: "register", role: "officer", name: "x", org: "y", email: "o2@qa.example.com", password: "password-123", activation: "nope" }));
+// The floating guide
+await expect("guide: cross-site request", 403, "/api/assist", form({ mode: "citizen" }, { ...me, origin: "https://evil.example" }));
+await expect("guide: no recording", 400, "/api/assist", form({ mode: "citizen", lang: "en" }, me));
+await expect("guide: html disguised as audio", 415, "/api/assist", form({ audio: [new Blob(["<script>alert(1)</script>"], { type: "audio/wav" }), "x.wav"] }, me));
+await expect("guide: confirm of an unknown action", 400, "/api/assist/confirm", j({ name: "drop_database", args: {} }, me));
+await expect("guide: confirm cross-site", 403, "/api/assist/confirm", j({ name: "file_report", args: {} }, { ...me, origin: "https://evil.example" }));
+const spoof = await expect("guide: officer action claimed without an officer session", 200, "/api/assist/confirm", j({ name: "move_ticket", mode: "officer", args: { ticket_id: "AW-0000000000", to: "Resolved" } }, me));
+if (!/not available|error|did not work/i.test(spoof.body)) { fail++; console.log("FAIL  a citizen could run an officer action through the guide: " + spoof.body.slice(0, 160)); }
 const demo = await expect("demo citizen session", 200, "/api/auth", j({ action: "demo", role: "citizen" }, me));
 const citizen = { cookie: (demo.headers.get("set-cookie") || "").split(";")[0], ...me };
 if (!/HttpOnly/.test(demo.headers.get("set-cookie") || "")) { fail++; console.log("FAIL  cookie not HttpOnly"); }

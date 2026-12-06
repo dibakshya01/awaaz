@@ -25,7 +25,7 @@ const SAMPLES = [
   ["tap", "No water", "There has been no water supply in our building since yesterday morning.", "Dum Dum", "tap"],
 ];
 
-const NEW_CLIPS = ["where", "located", "sending"];
+const NEW_CLIPS = ["where", "located", "sending", "quiet"];
 const LANG_NAME: Record<string, string> = { en: "English", hi: "Hindi", bn: "Bengali", ta: "Tamil", mr: "Marathi" };
 export default function Report() {
   const { lang } = useLang();
@@ -168,7 +168,7 @@ export default function Report() {
             : flow === "where" ? <><p>{line("where")}</p>{geoNote && <p className="muted small">{geoNote}</p>}<div className="gchips"><button type="button" className="chip on" disabled={locating} onClick={locate}><Glyph name="pin" /> {locating ? "Finding you…" : "Use my location"}</button>{WARDS.map((w) => <button type="button" key={w} className="chip" onClick={() => pickWard(w)}>{w}</button>)}<button type="button" className="chip" onClick={() => finish("sending")}>Skip</button></div></>
             : audio && !photo ? <><p>{line("photo")}</p><div className="gchips"><button type="button" className="chip" onClick={() => photoInput.current?.click()}><Glyph name="camera" /> Add photo or video</button><button type="button" className="chip" onClick={samplePhoto}>Use a sample photo</button>{flow === "photo" && <button type="button" className="chip" onClick={goWhere}>Skip, no photo</button>}</div></>
             : ready ? <p>{sample ? `Sample “${sample}” filled in. Edit it if you like, then tap ${t("send", lang)}.` : `Ready. Tap ${t("send", lang)}.`}</p>
-            : <><p>Tap the microphone and say what is wrong and where. For example:</p><p className="muted small">“Water is logged in front of Behala market.” · “The streetlight on Park Street has been off for three nights.”</p></>}
+            : <><p>Hold the microphone button, say what is wrong and where, then let go. For example:</p><p className="muted small">“Water is logged in front of Behala market.” · “The streetlight on Park Street has been off for three nights.”</p></>}
         </div>
       </div>
 

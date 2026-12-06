@@ -7,7 +7,7 @@ export const PROMPTS = {
   where: ["Now, where exactly is it? Share your location so the team can find the spot, or pick your ward.", "अब बताइए, यह ठीक कहाँ है? अपनी लोकेशन साझा कीजिए ताकि टीम जगह ढूँढ सके, या अपना वार्ड चुनिए।", "এবার বলুন, ঠিক কোথায়? আপনার লোকেশন শেয়ার করুন যাতে দল জায়গাটা খুঁজে পায়, অথবা ওয়ার্ড বেছে নিন।"],
   located: ["I have recorded your location. I am creating your report and sending it now.", "मैंने आपकी लोकेशन दर्ज कर ली है। अब आपकी रिपोर्ट बनाकर भेज रही हूँ।", "আপনার লোকেশন রেকর্ড করেছি। এখন আপনার রিপোর্ট তৈরি করে পাঠাচ্ছি।"],
   sending: ["All right. I am creating your report and sending it now.", "ठीक है। अब आपकी रिपोर्ट बनाकर भेज रही हूँ।", "ঠিক আছে। এখন আপনার রিপোর্ট তৈরি করে পাঠাচ্ছি।"],
-  quiet: ["I did not hear anything. Tap the microphone and speak a little closer.", "मुझे कुछ सुनाई नहीं दिया। माइक दबाइए और थोड़ा पास से बोलिए।", "আমি কিছু শুনতে পাইনি। মাইক চেপে একটু কাছে থেকে বলুন।"],
+  quiet: ["I did not hear anything. Hold the microphone button, speak a little closer, then let go.", "मुझे कुछ सुनाई नहीं दिया। माइक का बटन दबाए रखिए, थोड़ा पास से बोलिए, फिर छोड़ दीजिए।", "আমি কিছু শুনতে পাইনি। মাইকের বোতাম চেপে ধরে রাখুন, একটু কাছে থেকে বলুন, তারপর ছেড়ে দিন।"],
 } satisfies Record<string, [string, string, string]>;
 export type PromptKey = keyof typeof PROMPTS;
 export const LANG_INDEX = { en: 0, hi: 1, bn: 2 } as const;

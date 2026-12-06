@@ -27,6 +27,8 @@ export const config = {
   judgePass: (process.env.JUDGE_PASS || "").trim().toLowerCase(),
   leadInbox: (process.env.LEAD_INBOX || "").trim(),
   showDemoPasscode: process.env.SHOW_DEMO_PASSCODE === "true",
+  /** The demo officer is one click for everyone, with no code. Set DEMO_OPEN=false to close it again. */
+  demoOpen: process.env.DEMO_OPEN !== "false",
   /** A mailbox with an app password. When set it is used instead of Resend and can reach reviewers at their own address. */
   smtpUser: (process.env.SMTP_USER || "").trim(),
   smtpPassword: (process.env.SMTP_PASSWORD || "").replace(/\s/g, ""),

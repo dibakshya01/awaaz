@@ -21,11 +21,9 @@ function Login() {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [f, setF] = useState({ name: "", org: "", email: "", password: "", activation: "" });
   const [info, setInfo] = useState<{ demoOfficer: boolean; googleClientId: string | null; user: any; pass?: boolean; gated?: boolean }>({ demoOfficer: false, googleClientId: null, user: null });
-  const [code, setCode] = useState("");
-  const unlock = async (e: React.FormEvent) => { e.preventDefault(); setErr(""); try { await api("/api/pass", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code }) }); setInfo(await api<any>("/api/auth")); setCode(""); } catch (x) { setErr((x as Error).message); } };
   const [busy, setBusy] = useState(false), [err, setErr] = useState("");
   const gbtn = useRef<HTMLDivElement>(null);
-  useEffect(() => { api<any>("/api/auth").then(setInfo).catch(() => {}); if (new URLSearchParams(location.search).get("code") === "invalid") setErr("That access link did not work. Enter the reviewer access code on the sign-in screen."); }, []);
+  useEffect(() => { api<any>("/api/auth").then(setInfo).catch(() => {}); }, []);
 
   const go = useCallback(async (body: object, r: Role) => {
     setBusy(true); setErr("");
@@ -73,8 +71,7 @@ function Login() {
       {err && <p className="err" role="alert">{err}</p>}
       <p className="or"><span>Just looking?</span></p>
       {role === "citizen" ? <button className="btn wide" disabled={busy} onClick={() => go({ action: "demo" }, "citizen")}>Continue as demo citizen</button>
-        : info.demoOfficer ? <button className="btn wide" disabled={busy} onClick={() => go({ action: "demo" }, "officer")}>Enter as demo officer (for judges)</button> : <p className="muted small">The demo Control Room opens with the reviewer access link or code. Municipalities can ask for a demo from the home page.</p>}
-      {info.gated && (info.pass ? <p className="muted small center-text">✓ Reviewer access is on.</p> : <form className="row" onSubmit={unlock}><input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Reviewer access code" aria-label="Reviewer access code" autoComplete="off" maxLength={40} /><button className="btn" disabled={!code.trim()}>Unlock</button></form>)}
+        : info.demoOfficer ? <button className="btn wide" disabled={busy} onClick={() => go({ action: "demo" }, "officer")}>Enter as demo officer</button> : <p className="muted small">The demo Control Room is closed right now. Municipalities can ask for a demo from the home page.</p>}
     </div>
   </div>);
 }

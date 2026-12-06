@@ -11,7 +11,7 @@ export const isDemo = (req: Request) => session(req)?.account === "demo";
 export const isOfficer = (req: Request) => {
   const s = session(req);
   // Switching demo access off revokes every demo officer session at once.
-  return s?.role === "officer" && (s.account !== "demo" || (config.showDemoPasscode && hasPass(req)));
+  return s?.role === "officer" && (s.account !== "demo" || config.demoOpen || (config.showDemoPasscode && hasPass(req)));
 };
 export function requireOfficer(req: Request) {
   if (!isOfficer(req)) throw new HttpError(401, "Officer access required");
