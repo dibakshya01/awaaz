@@ -116,7 +116,7 @@ function ReelDemo() {
     <Phone label="Illustration: the issue feed moving from a pothole in Gariahat to a streetlight on Park Street to waterlogging in Behala, each with a speaking indicator">
       <div className="lp-track">{[...REEL, REEL[0]].map((x, i) => <div key={i} className={`rcard s${x.sev} lp-rc`}>
         <div className="rmedia">{x.photo ? <img src={x.photo} alt="" /> : <Scene kind={x.kind} />}</div>
-        <div className="rtop"><span className="rchip"><b>#{(i % 3) + 1}</b>most pressing</span><span className="rchip st">Routed</span></div>
+        <div className="rtop"><span className="rchip"><b>#{(i % 3) + 1}</b>Most pressing</span><span className="rchip st">Routed</span></div>
         <div className="rtext"><span className="rwhere"><Glyph name="pin" />{x.ward}</span><h3>{x.title}</h3><p className="rsum">{x.sum}</p>
           <div className="rvoice playing"><span className="rwave"><i /><i /><i /><i /><i /></span><span className="rvlabel">Speaking</span><span className="rbar"><i /></span></div></div>
         <div className="rrail"><span className="ract"><i><Glyph name="users" /></i><span><b>{x.voices}</b>Me too</span></span><span className="ract"><i><Glyph name="volume" /></i><span>Sound on</span></span><span className="ract"><i><Glyph name="share" /></i><span>Share</span></span></div>

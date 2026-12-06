@@ -1033,3 +1033,7 @@ footer nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;margi
 }
 @media(max-width:760px){.reelwrap{bottom:calc(76px + env(safe-area-inset-bottom))}}
 .reviewer{margin-top:16px}@media(max-width:760px){.vc{min-height:0}.vc-say{min-height:0}}
+
+/* Phone: the four voice steps fit without being cut, and alert rows read as tidy lines. */
+@media(max-width:760px){.vc-steps{grid-template-columns:repeat(4,auto);font-size:11px}.vc-steps li{overflow:visible;padding:7px 3px}
+.alerts span{display:grid;grid-template-columns:16px auto 1fr;align-items:start;gap:8px;text-align:left;line-height:1.4}.alerts .gl{margin-top:3px}}

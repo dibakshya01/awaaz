@@ -101,7 +101,7 @@ export default function Feed({ items, start, onSupport }: { items: any[]; start?
             {on && voice === "paused" && <span className="rbig round" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.500z" /></svg></span>}
           </button>
           <header className="rtop">
-            <span className="rchip"><b>#{i + 1}</b>most pressing</span>
+            <span className="rchip"><b>#{i + 1}</b>Most pressing</span>
             {(x.seed || x.synthetic) && <span className="rchip quiet">Sample data</span>}
             <span className={`rchip st ${x.status}`}>{STATE_LABEL[x.status as keyof typeof STATE_LABEL]}</span>
           </header>

@@ -12,6 +12,7 @@ import Guide from "@/components/Guide";
 import LiveCall from "@/components/LiveCall";
 import { useAuth, useCityTab } from "@/components/Shell";
 import { api, ms, usd } from "@/lib/client";
+import { label } from "@/lib/taxonomy";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export default function Control() {
@@ -42,7 +43,7 @@ export default function Control() {
         <div className="card kpi"><i className="kico"><Glyph name="coin" /></i><b>{usd(d.metrics.totalCostUsd)}</b><span>{d.metrics.totalCalls} model calls</span></div>
         <div className="card kpi"><i className="kico"><Glyph name="mic" /></i><b>{u ? usd(u.avgCostUsd) : "–"}</b><span>To understand one spoken report</span></div>
       </div>
-      {d.alerts.length > 0 && <div className="alerts">{d.alerts.map((a: any) => <span key={a.ticketId} className={a.emergency ? "bad" : ""}><Glyph name={a.emergency ? "alert" : "pulse"} /><b>{a.emergency ? "Emergency" : "Emerging"}</b> {a.subCategory.replace(/_/g, " ")} · {a.ward} · {a.open} open, {a.fresh} in 3 weeks</span>)}</div>}</>}
+      {d.alerts.length > 0 && <div className="alerts">{d.alerts.map((a: any) => <span key={a.ticketId} className={a.emergency ? "bad" : ""}><Glyph name={a.emergency ? "alert" : "pulse"} /><b>{a.emergency ? "Emergency" : "Emerging"}</b> {label(a.subCategory)} · {a.ward} · {a.open} open, {a.fresh} in 3 weeks</span>)}</div>}</>}
       {tab === "queue" && <><AgentCard who="queue">Ask for priorities by voice, or work the list below. Try: open the top ticket, mark it in progress, attach a sample photo as proof, mark it closed.</AgentCard><Queue d={d} reload={load} ward0={wardPick} /></>}
       {tab === "overview" && <Overview d={d} open={(w) => { setWardPick(w); setTab("queue"); window.scrollTo(0, 0); }} />}
       {tab === "knowledge" && <><AgentCard who="knowledge">Ask what the rule is, or say the change you want. Nothing is added or altered until you tap Confirm.</AgentCard><Knowledge /></>}
