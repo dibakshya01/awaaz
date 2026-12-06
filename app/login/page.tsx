@@ -15,7 +15,9 @@ function Login() {
   const router = useRouter(), params = useSearchParams();
   const { setUser } = useAuth();
   const asked = params.get("as");
-  const [role, setRole] = useState<Role | null>(asked === "officer" || asked === "citizen" ? asked : null);
+  // The side being signed in to lives in the address, so the browser's Back button returns to the chooser.
+  const role: Role | null = asked === "officer" || asked === "citizen" ? asked : null;
+  const setRole = (r: Role | null) => router.push(r ? `/login?as=${r}` : "/login");
   const [mode, setMode] = useState<"login" | "register">("login");
   const [f, setF] = useState({ name: "", org: "", email: "", password: "", activation: "" });
   const [info, setInfo] = useState<{ demoOfficer: boolean; googleClientId: string | null; user: any; pass?: boolean; gated?: boolean }>({ demoOfficer: false, googleClientId: null, user: null });
@@ -54,8 +56,9 @@ function Login() {
   </div>);
 
   return (<div className="auth">
-    <button className="chip" onClick={() => { setRole(null); setErr(""); }}>← Change</button>
-    <h1 className="auth-title">{role === "citizen" ? "Citizen" : "Municipal organisation"}</h1>
+    <button type="button" className="backlink" onClick={() => { setRole(null); setErr(""); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>Back</button>
+    <h1 className="auth-title">Log in to Awaaz</h1>
+    <div className="seg2" role="group" aria-label="Who is signing in">{(["citizen", "officer"] as const).map((r) => <button key={r} type="button" className={role === r ? "on" : ""} aria-pressed={role === r} onClick={() => { if (role !== r) { router.replace(`/login?as=${r}`); setErr(""); } }}>{r === "citizen" ? <CitizenIcon /> : <CityIcon />}{r === "citizen" ? "Citizen" : "Municipal organisation"}</button>)}</div>
     <div className="card form">
       <div className="tabs"><button className={mode === "login" ? "on" : ""} onClick={() => { setMode("login"); setErr(""); }}>Log in</button><button className={mode === "register" ? "on" : ""} onClick={() => { setMode("register"); setErr(""); }}>Create account</button></div>
       <form onSubmit={(e) => { e.preventDefault(); go({ action: mode, ...f }, role); }}>

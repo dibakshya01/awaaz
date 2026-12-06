@@ -1204,3 +1204,38 @@ footer nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;margi
 @media(max-width:560px){.lockup .amark{width:52px}.lockup>div>b{font-size:22px}}
 .top .actions .btn{white-space:nowrap}
 @media(max-width:400px){.top .actions .btn.sm{padding-inline:12px}}
+
+/* Scroll button: no default button padding, so ring, ripples and chevrons share one centre. */
+.cue2{padding:0;line-height:0}.cue2 span{grid-area:1/1}.cue2 svg{display:block}
+/* Laptop and desktop: each landing section fills one screen below the header and sits centred in it. */
+@media(min-width:1001px){
+  html:has(.landing){scroll-snap-type:y proximity;scroll-padding-top:80px}
+  .landing>section{scroll-snap-align:start;scroll-margin-top:80px}
+  .landing>.hero2{min-height:calc(100svh - 80px);padding-bottom:0;margin-bottom:0;align-content:center;align-items:center}
+  .landing>.voices{margin:24px 0 72px}
+  .landing>.lp-story{margin-bottom:72px}
+  .landing>section:not(.hero2):not(.lp-story):not(.closing){min-height:calc(100svh - 80px);margin-bottom:0;padding-block:28px;display:flex;flex-direction:column;justify-content:center}
+  .landing>section.lp-split{display:grid;align-content:center;align-items:center}
+}
+@media(min-width:1001px) and (max-height:840px){
+  .landing>.hero2 .vc{zoom:.86}
+  .landing>section:not(.hero2):not(.lp-story):not(.closing){zoom:.86}
+  .landing>section:not(.hero2):not(.lp-story):not(.closing){min-height:calc((100svh - 80px)/.86)}
+}
+@media(min-width:1001px){
+  .landing>section.lp-split:not(.hero2):not(.lp-story):not(.closing){display:grid;align-content:center;align-items:center}
+  .landing>.coverage .worldmap{max-height:calc(100svh - 340px);width:auto;max-width:100%;display:block;margin-inline:auto}
+}
+@media(min-width:1001px) and (max-height:840px){
+  .landing>section.coverage:not(.hero2):not(.lp-story):not(.closing){zoom:1;min-height:calc(100svh - 80px);padding-block:16px}
+  .landing>section:has(>.lp-bento):not(.hero2):not(.lp-story):not(.closing){zoom:.78;min-height:calc((100svh - 80px)/.78);padding-block:12px}
+  .landing>section:has(>.lp-bento) .lp-head{margin-bottom:28px}
+}
+@media(min-width:1001px){.landing>.coverage .worldmap{max-height:calc(100svh - 410px)}}
+
+/* One back control everywhere, and a two-way switch for the side being signed in to. */
+.backlink{display:inline-flex;align-items:center;gap:6px;padding:8px 14px 8px 10px;min-height:40px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:500;cursor:pointer;text-decoration:none;transition:transform .12s,border-color .15s}
+.backlink:hover{border-color:var(--action);transform:translateX(-2px)}.backlink svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.seg2{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:14px 0 18px;border-radius:16px;background:var(--well,var(--line-2));border:1px solid var(--line)}
+.seg2 button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 10px;border:0;border-radius:12px;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer}
+.seg2 button.on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}.seg2 svg{width:18px;height:18px;flex:none}
