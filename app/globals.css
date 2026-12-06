@@ -210,3 +210,17 @@ blockquote{margin:10px 0;padding:2px 16px;border-left:2px solid var(--action);co
   .cue i{display:none}.cue svg{stroke:var(--bg)}
 }
 @media(max-width:760px){.top{background:color-mix(in srgb,var(--bg) 97%,transparent)}}
+/* Phones: the Pulse issue card stacks (text gets the full row, "Me too" goes underneath), and the sample chips on
+   the report page become one swipeable line so the microphone is on the first screen. */
+@media(max-width:520px){
+  .pissue{flex-wrap:wrap;align-items:flex-start;gap:10px 12px}
+  .pissue>.rankno{min-width:20px;font-size:15px;text-align:left;padding-top:6px}
+  .pissue>.avatar{width:32px!important;height:32px!important}
+  .pissue>.grow{flex:1 1 0}
+  .pissue>.chip{flex:1 1 100%;justify-content:center}
+}
+@media(max-width:760px){
+  .samples>div{flex-wrap:nowrap;overflow-x:auto;margin-right:-16px;padding:2px 16px 4px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .samples>div::-webkit-scrollbar{display:none}
+  .samples .chip{flex:none}
+}

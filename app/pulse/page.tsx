@@ -36,7 +36,7 @@ export default function Pulse() {
           <form className="row" onSubmit={(e) => { e.preventDefault(); act(`/api/ticket/${m.id}/object`, { reason: new FormData(e.currentTarget).get("reason") }); }}><input name="reason" maxLength={300} placeholder={t("whyNot", lang)} aria-label={t("whyNot", lang)} /><button className="btn">{t("object", lang)}</button></form></div>}
       </div>)}
       <h3>{t("top", lang)}</h3>
-      {d.top.map((x: any, i: number) => <div key={x.id} className="card issue"><span className="rankno">{i + 1}</span><Citizen id={x.id} size={40} />
+      {d.top.map((x: any, i: number) => <div key={x.id} className="card issue pissue"><span className="rankno">{i + 1}</span><Citizen id={x.id} size={40} />
         <div className="grow"><b>{label(x.subCategory)} · {x.ward}</b><p>{x.summary}</p><p className="muted small">severity {x.severity} · {x.frequency} voice(s) · score {x.priorityScore} · {STATE_LABEL[x.status as keyof typeof STATE_LABEL]}{(x.seed || x.synthetic) && " · sample data"}</p></div>
         {!x.mine && <button className="chip" disabled={x.supported} onClick={() => act(`/api/ticket/${x.id}/support`)}>{x.supported ? "✓" : "+"} {t("meToo", lang)}</button>}
       </div>)}

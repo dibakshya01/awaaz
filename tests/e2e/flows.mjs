@@ -32,7 +32,7 @@ async function fill(p, label, value) {
   await h.asElement().type(value);
 }
 async function noSideways(p, where, problems) {
-  const over = await p.evaluate(() => { const w = document.documentElement.clientWidth; return [...document.querySelectorAll("main *")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > w + 2) && !e.closest(".scroll,.worldmap,.transcript,.voices"); }).slice(0, 3).map((e) => e.tagName + "." + e.className?.baseVal === undefined ? e.tagName + "." + e.className : e.tagName); });
+  const over = await p.evaluate(() => { const w = document.documentElement.clientWidth; return [...document.querySelectorAll("main *")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > w + 2) && !e.closest(".scroll,.samples,.worldmap,.transcript,.voices"); }).slice(0, 3).map((e) => e.tagName + "." + e.className?.baseVal === undefined ? e.tagName + "." + e.className : e.tagName); });
   if (over.length) problems.push(`overflow on ${where}: ${over.join(", ")}`);
 }
 async function test(size, name, fn) {
