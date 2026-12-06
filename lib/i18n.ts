@@ -2,7 +2,7 @@ export type UiLang = "en" | "hi" | "bn";
 export const LANGS: { id: UiLang; name: string }[] = [{ id: "en", name: "English" }, { id: "hi", name: "हिन्दी" }, { id: "bn", name: "বাংলা" }];
 const d = {
   heroTitle: ["Say it. It gets fixed.", "बोलिए। काम होगा।", "বলুন। কাজ হবে।"],
-  heroSub: ["Report a civic problem by speaking, in your language. No app, no login.", "अपनी भाषा में बोलकर नागरिक समस्या बताइए। न ऐप, न लॉगिन।", "নিজের ভাষায় বলে নাগরিক সমস্যা জানান। অ্যাপ বা লগইন লাগবে না।"],
+  heroSub: ["Speak a civic problem in your own language. Awaaz sends it to the right department and checks the fix. Nothing to install, no login.", "अपनी भाषा में नागरिक समस्या बोलिए। आवाज़ उसे सही विभाग तक पहुँचाता है और सुधार की जाँच करता है। कुछ इंस्टॉल नहीं, लॉगिन नहीं।", "নিজের ভাষায় নাগরিক সমস্যা বলুন। আওয়াজ সেটি সঠিক বিভাগে পাঠায় এবং কাজ হয়েছে কি না যাচাই করে। কিছু ইনস্টল নয়, লগইন নয়।"],
   report: ["Report a problem", "समस्या दर्ज करें", "সমস্যা জানান"],
   talk: ["Talk to Awaaz", "आवाज़ से बात करें", "আওয়াজের সঙ্গে কথা বলুন"],
   pulse: ["Ward Pulse", "वार्ड की नब्ज़", "ওয়ার্ডের খবর"],

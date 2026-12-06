@@ -32,7 +32,7 @@ export function ScrollCue() {
     timers.push(setTimeout(peek, 1500), setTimeout(peek, 7000));
     return () => { stop(); events.forEach((e) => window.removeEventListener(e, stop)); };
   }, []);
-  return <button type="button" aria-label="See how it works" className={`cue2 ${gone ? "gone" : ""}`} tabIndex={gone ? -1 : 0} onClick={() => document.getElementById("more")?.scrollIntoView({ behavior: "smooth" })}><i aria-hidden="true" /></button>;
+  return <button type="button" aria-label="See how it works" className={`cue2 ${gone ? "gone" : ""}`} tabIndex={gone ? -1 : 0} onClick={() => document.getElementById("more")?.scrollIntoView({ behavior: "smooth" })}><i aria-hidden="true" /><i aria-hidden="true" /><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 6 6 6 6-6" /><path d="m6 13 6 6 6-6" /></svg></span></button>;
 }
 
 /** Sections rise into place as they are reached, and a thin line shows how far down you are. */
