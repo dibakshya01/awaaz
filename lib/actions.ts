@@ -22,8 +22,9 @@ export async function officerTransition(id: string, to: TicketState, opts: { not
     const before = current.media.image ? await getMedia(current.media.image).catch(() => undefined) : undefined;
     verification = await verifyFix(current, before, opts.after, requestId);
     afterPath = await putMedia(`${id}/after-${requestId}.${opts.after.mime.split("/")[1]}`, opts.after.data, opts.after.mime);
-    if (verification.verdict === "not_fixed" && !opts.override) return { ticket: current, blocked: verification };
-    if (verification.verdict === "not_fixed") verification.officerOverride = true;
+    // Only a clear "fixed" closes on its own. "not_fixed", "unclear" and a failed check all need the officer's recorded override.
+    if (verification.verdict !== "fixed" && !opts.override) return { ticket: current, blocked: verification };
+    if (verification.verdict !== "fixed") verification.officerOverride = true;
   }
   const now = new Date().toISOString();
   let ticket = await mutateTicket(id, (t) => {

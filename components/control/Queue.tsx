@@ -86,7 +86,7 @@ function Detail({ t, reload }: { t: any; reload: () => void }) {
       {t.status === "InProgress" && <label className="field">Resolution photo (Gemini checks it)<input type="file" accept="image/*" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { try { setAfter(await shrinkImage(f)); } catch (x) { setMsg((x as Error).message); } } }} /></label>}
       {t.status === "InProgress" && t.type === "road" && <div className="gchips"><span className="muted small">No photo to hand? Synthetic samples:</span><button type="button" className="chip" onClick={() => sample("before")}>Unchanged road</button><button type="button" className="chip" onClick={() => sample("after")}>Repaired road</button>{after && <span className="muted small">✓ photo attached</span>}</div>}
       <div className="row">{TRANSITIONS[t.status as keyof typeof TRANSITIONS].filter((x) => x !== "Closed").map((s) => <button key={s} className="btn primary" disabled={busy} onClick={() => move(s)}>{busy ? "…" : s === "InProgress" && t.status === "Resolved" ? "Reopen" : s === "Resolved" ? "Mark closed" : `Mark ${STATE_LABEL[s].toLowerCase()}`}</button>)}</div>
-      {blocked && <div className="verdict not_fixed"><p>Gemini does not think this is fixed: {blocked.reason}</p><button className="btn" onClick={() => move("Resolved", true)}>Override and close (recorded)</button></div>}
+      {blocked && <div className="verdict not_fixed"><p>{blocked.verdict === "not_fixed" ? "Gemini does not think this is fixed" : "Gemini could not confirm the fix from this photo"}: {blocked.reason}</p><button className="btn" onClick={() => move("Resolved", true)}>Override and close (recorded)</button></div>}
     </div>}
     {msg && <p className="muted">{msg}</p>}
   </aside>);
